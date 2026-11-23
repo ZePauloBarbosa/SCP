@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<!-- CHANGELOG
+2026-11-23 v1 — First version. Customers page More menu (UK address data on) with new Customer Contact Upload option; upload window modelled on Customer Upload; sample file UPRN/Email/Phone; failed-rows file; mock controls for UK address data, GB-integrated and Trade billing.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCP mock: Customer Contact Upload</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#20315A; --nav:#242833; --green:#33A542; --page:#FAFAFC; --white:#FFFFFF;
+    --border:#E5E7EB; --progress:#9FC5F9; --blue:#0066A6; --red:#D0342C; --amber:#E39B0F;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Montserrat,sans-serif;background:var(--page);color:var(--nav);font-size:14px}
+  .mock-banner{background:#FFF8E6;border-bottom:1px solid var(--border);padding:8px 24px;font-size:12px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+  .mock-banner strong{font-weight:600}
+  .mock-banner label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  .topnav{height:70px;background:var(--nav);display:flex;align-items:stretch;padding:0 24px}
+  .logo{color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;width:196px}
+  .navlink{color:rgba(255,255,255,.8);font-size:15px;font-weight:500;display:flex;align-items:center;padding:0 20px;border-bottom:4px solid transparent;letter-spacing:.5px}
+  .navlink.active{color:#fff;border-bottom-color:var(--green)}
+  .page{padding:24px 32px}
+  .page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  h1{font-size:36px;font-weight:300;margin:0;color:var(--nav)}
+  .btn{font-family:inherit;font-size:14px;border-radius:5px;padding:8px 30px;cursor:pointer;line-height:20px}
+  .btn-primary{background:var(--navy);color:#fff;border:1px solid var(--navy)}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn-secondary{background:transparent;color:var(--navy);border:1px solid var(--navy)}
+  .more-wrap{position:relative}
+  .more-menu{position:absolute;right:0;top:42px;background:#fff;border:1px solid var(--border);border-radius:5px;box-shadow:0 3px 6px rgba(36,40,51,.10);min-width:260px;z-index:20;display:none;padding:6px 0}
+  .more-menu.open{display:block}
+  .more-menu button{display:block;width:100%;text-align:left;background:none;border:none;font-family:inherit;font-size:14px;padding:9px 16px;color:var(--nav);cursor:pointer}
+  .more-menu button:hover{background:#EEF1F8}
+  .more-menu .new{border-left:3px solid var(--green);font-weight:500}
+  .new-tag{font-size:10px;font-weight:700;color:var(--green);margin-left:6px;letter-spacing:.5px}
+  .panel{background:#fff;border:1px solid var(--border);border-radius:5px}
+  .filters{display:flex;gap:16px;padding:16px;border-bottom:1px solid var(--border)}
+  .input{height:34px;border:1px solid var(--border);border-radius:5px;padding:0 10px;font-family:inherit;font-weight:300;font-size:13px;width:280px;display:flex;align-items:center;color:#888}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:13px 16px;border-bottom:1px solid var(--border);color:var(--nav)}
+  td{font-weight:300;font-size:14px;padding:10px 16px;height:39px}
+  tbody tr:nth-child(even){background:var(--page)}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(36,40,51,.45);display:none;align-items:flex-start;justify-content:center;padding-top:60px;z-index:50}
+  .overlay.open{display:flex}
+  .modal{background:#fff;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.2);width:1100px;max-width:95vw;display:flex;flex-direction:column}
+  .modal-header{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--border)}
+  .modal-header h2{font-size:18px;font-weight:500;margin:0}
+  .close{background:none;border:none;font-size:24px;cursor:pointer;color:var(--nav)}
+  .modal-body{padding:24px}
+  .upload-area{border:2px dashed #C5CBD8;border-radius:5px;height:120px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--navy);transition:background .15s}
+  .upload-area.dragging{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .link-btn{background:none;border:none;color:inherit;text-decoration:underline;font-family:inherit;font-weight:500;font-size:14px;cursor:pointer;padding:0 4px 0 0}
+  .alert{display:flex;align-items:center;min-height:40px;border-left:3px solid var(--blue);background:rgba(0,102,166,.08);padding:10px 16px;font-size:13px;margin-bottom:16px}
+  .badge{display:inline-block;font-size:12px;font-weight:300;border-radius:4px;padding:3px 8px;color:#fff}
+  .b-done{background:var(--green)} .b-progress{background:var(--blue)} .b-failed{background:var(--red)}
+  .history{margin-top:16px}
+  .history-note{font-style:italic;color:#6B7280;font-size:13px;margin:12px 0 0}
+  .modal-footer{border-top:1px solid var(--border);padding:15px 24px;display:flex;justify-content:flex-end;gap:12px}
+  .dl{color:var(--blue);text-decoration:underline;cursor:pointer;background:none;border:none;font-family:inherit;font-size:14px;font-weight:300;padding:0}
+  .toast{position:fixed;top:20px;right:20px;background:var(--green);color:#fff;padding:12px 20px;border-radius:5px;font-size:14px;display:none;z-index:60}
+  .notes{max-width:1100px;margin:24px 32px;font-size:13px;color:#4B5563;line-height:1.6}
+  .notes h3{font-size:14px;font-weight:600;color:var(--nav);margin:0 0 6px}
+  code{background:#EEF1F8;padding:1px 5px;border-radius:3px;font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="mock-banner" id="mock-controls">
+  <strong>Mock controls (not part of the product):</strong>
+  <label><input type="checkbox" id="mock-uk-address-toggle" checked> UK address data on</label>
+  <label><input type="checkbox" id="mock-gb-integrated-toggle"> GB-integrated on</label>
+  <label><input type="checkbox" id="mock-trade-billing-toggle" checked> Trade billing on</label>
+</div>
+
+<div class="topnav">
+  <div class="logo">⬡ Routeware</div>
+  <div class="navlink">DISPATCH</div>
+  <div class="navlink active">CUSTOMERS</div>
+  <div class="navlink">FLEET</div>
+  <div class="navlink">INSIGHTS</div>
+</div>
+
+<div class="page">
+  <div class="page-header">
+    <h1>Customers</h1>
+    <div class="more-wrap">
+      <button class="btn btn-secondary" id="customers-more-button">More ∨</button>
+      <div class="more-menu" id="customers-more-menu"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="filters">
+      <div class="input">🔍 Search by name or address</div>
+      <div class="input" style="width:180px">All classifications ∨</div>
+    </div>
+    <table>
+      <thead><tr><th style="width:30%">Customer name</th><th>Address</th><th style="width:10%;text-align:right">Options</th></tr></thead>
+      <tbody>
+        <tr><td>Example Trading Ltd</td><td>1 Example Street, Exampletown, EX1 1AA</td><td></td></tr>
+        <tr><td>Sample Café</td><td>22 Sample Road, Exampletown, EX1 2BB</td><td></td></tr>
+        <tr><td>Demo Garage</td><td>5 Demo Lane, Exampletown, EX2 3CC</td><td></td></tr>
+        <tr><td>Placeholder Florist</td><td>9 High Street, Exampletown, EX3 4DD</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Customer Contact Upload window -->
+<div class="overlay" id="contact-upload-overlay">
+  <div class="modal" id="contact-upload-modal" role="dialog" aria-labelledby="contact-upload-title">
+    <div class="modal-header">
+      <h2 id="contact-upload-title">Customer Contact Upload</h2>
+      <button class="close" id="contact-upload-close-button" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert">Upload a file with the columns UPRN, Email and Phone. SmartCity updates the email and phone on the location with each UPRN. A blank cell leaves the current value as it is.</div>
+      <div class="upload-area" id="contact-upload-drop-area">
+        <span><button class="link-btn" id="contact-upload-browse-button">Browse</button> or drop your Excel or CSV file here</span>
+      </div>
+      <div class="history" id="contact-upload-history" style="display:none">
+        <table id="contact-upload-history-table">
+          <thead><tr>
+            <th>File</th><th>Status</th><th>Records</th><th>Imported</th><th>Failed</th><th>Failed rows</th><th>Date / time</th>
+          </tr></thead>
+          <tbody id="contact-upload-history-body"></tbody>
+        </table>
+        <p class="history-note">Large files can take a few minutes. This list refreshes every 15 seconds.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="contact-upload-download-sample-button">Download Sample</button>
+      <button class="btn btn-primary" id="contact-upload-upload-file-button">Upload File</button>
+      <input type="file" id="contact-upload-file-input" accept=".xlsx,.xls,.csv" style="display:none">
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="mock-toast"></div>
+
+<div class="notes">
+  <h3>Mock notes</h3>
+  <p><strong>Customer Contact Upload</strong> shows in the More menu only when UK address data is on, whether Trade billing is on or off. Turn UK address data off in the mock controls to see the menu without it. The other menu items follow today's logic in the Customers page.</p>
+  <p>Uploading any file in the mock adds a sample result: 120 records, 117 imported, 3 failed. <strong>Download</strong> under Failed rows gives a CSV with the reason for each failed row.</p>
+  <p>Stable element IDs for Pendo: <code>customers-more-button</code>, <code>customer-contact-upload-menu-item</code>, <code>contact-upload-modal</code>, <code>contact-upload-drop-area</code>, <code>contact-upload-browse-button</code>, <code>contact-upload-download-sample-button</code>, <code>contact-upload-upload-file-button</code>, <code>contact-upload-close-button</code>, <code>contact-upload-history-table</code>, <code>contact-upload-failed-rows-download</code>.</p>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const ukToggle = $('mock-uk-address-toggle');
+  const gbToggle = $('mock-gb-integrated-toggle');
+  const tradeToggle = $('mock-trade-billing-toggle');
+  const menu = $('customers-more-menu');
+
+  function item(id, text, handler, isNew){
+    const b = document.createElement('button');
+    if (id) b.id = id;
+    b.innerHTML = text + (isNew ? '<span class="new-tag">NEW</span>' : '');
+    if (isNew) b.className = 'new';
+    b.onclick = () => { menu.classList.remove('open'); handler && handler(); };
+    return b;
+  }
+
+  function buildMenu(){
+    menu.innerHTML = '';
+    const uk = ukToggle.checked, gb = gbToggle.checked, trade = tradeToggle.checked;
+    const items = [];
+    items.push(item('customer-upload-menu-item', 'Customer Upload', () => toast('Opens the existing Customer Upload')));
+    if (trade) items.push(item('rate-import-button', 'Rate Import', () => toast('Existing Rate Import')));
+    if (uk) items.push(item(null, 'Upload Status', () => toast('Existing Upload Status')));
+    if (uk && !gb) items.push(item(null, 'UK Address Import', () => toast('Existing UK Address Import')));
+    if (uk) items.push(item('customer-contact-upload-menu-item', 'Customer Contact Upload', openModal, true));
+    if (!uk) items.push(item('customer-account-status-upload-button', 'Account Status Upload', () => toast('Existing Account Status Upload')));
+    items.push(item('customer-proximity-search-button', 'Customer Proximity Search', () => toast('Existing Proximity Search')));
+    if (trade) items.push(item('rate-builder-button', 'Rate Builder', () => toast('Existing Rate Builder')));
+    items.forEach(i => menu.appendChild(i));
+  }
+  [ukToggle, gbToggle, tradeToggle].forEach(t => t.addEventListener('change', buildMenu));
+  buildMenu();
+
+  $('customers-more-button').onclick = e => { e.stopPropagation(); menu.classList.toggle('open'); };
+  document.addEventListener('click', () => menu.classList.remove('open'));
+
+  function openModal(){ $('contact-upload-overlay').classList.add('open'); }
+  function closeModal(){ $('contact-upload-overlay').classList.remove('open'); }
+  $('contact-upload-close-button').onclick = closeModal;
+
+  function toast(msg){
+    const t = $('mock-toast'); t.textContent = msg; t.style.display = 'block';
+    clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2500);
+  }
+
+  function downloadCsv(name, rows){
+    const blob = new Blob([rows.map(r => r.join(',')).join('\n')], {type:'text/csv'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  }
+
+  $('contact-upload-download-sample-button').onclick = () =>
+    downloadCsv('customer-contact-upload-sample.csv', [
+      ['UPRN','Email','Phone'],
+      ['100000000001','accounts@example-trading.co.uk','01234 567890'],
+      ['100000000002','','01234 567891'],
+      ['100000000003','hello@sample-cafe.co.uk','']
+    ]);
+
+  const fileInput = $('contact-upload-file-input');
+  $('contact-upload-browse-button').onclick = () => fileInput.click();
+  $('contact-upload-upload-file-button').onclick = () => fileInput.click();
+  fileInput.onchange = e => { if (e.target.files[0]) fakeUpload(e.target.files[0].name); e.target.value=''; };
+
+  const drop = $('contact-upload-drop-area');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragging'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('dragging'); if (e.dataTransfer.files[0]) fakeUpload(e.dataTransfer.files[0].name); });
+
+  let uploadCount = 0;
+  function fakeUpload(name){
+    uploadCount++;
+    const rowId = 'upload-row-' + uploadCount;
+    $('contact-upload-history').style.display = 'block';
+    const now = new Date();
+    const stamp = now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' ' + now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    const tr = document.createElement('tr'); tr.id = rowId;
+    tr.innerHTML = `<td>${name}</td><td><span class="badge b-progress">Processing</span></td><td>120</td><td>–</td><td>–</td><td>–</td><td>${stamp}</td>`;
+    $('contact-upload-history-body').prepend(tr);
+    toast('File uploaded. Processing has started.');
+    setTimeout(() => {
+      tr.innerHTML = `<td>${name}</td><td><span class="badge b-done">Completed</span></td><td>120</td><td>117</td><td>3</td>
+        <td><button class="dl" id="contact-upload-failed-rows-download">Download</button></td><td>${stamp}</td>`;
+      tr.querySelector('.dl').onclick = () => downloadCsv('failed-rows.csv', [
+        ['Row','UPRN','Email','Phone','Reason'],
+        ['14','100000009999','info@example.co.uk','01234 000000','No location has this UPRN'],
+        ['57','100000000057','not-an-email','01234 111111','Email is not valid'],
+        ['88','100000000088','shop@example.co.uk','12','Phone is not valid']
+      ]);
+    }, 1800);
+  }
+</script>
+</body>
+</html>
