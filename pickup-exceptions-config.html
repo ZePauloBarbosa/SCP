@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<!-- CHANGELOG
+v1 2026-11-20  First mock: table + side panel (single and bulk edit), icon library, photo instructions,
+Reasons (renamed exception subtypes), vehicle subtype and route limits (All / All except / Only),
+quick button fallback modal, review mode tagging each setting by source. For roadmap review with Heather.
+v2 2026-11-20  Quick button set moved to the side panel only; instructions shown as an icon in the Picture column;
+cameras chosen per camera integration (Samsara, Motive, Howen), up to 6 cameras each;
+clicking a selected row opens bulk edit for the whole selection.
+v3 2026-11-20  Vehicle subtypes and routes use a searchable multi-select with a selected list (no pills);
+segmented controls go full width; cameras in tabs per active integration with a clearer summary;
+resident text moved to a ReCollect section; Billing kept as its own section.
+v4 2026-11-20  Route dropdown adds user route groups (e.g. Wednesday, Christmas) above route types; removed the auto-include note
+and the Shown on summary; Howen active as a third camera tab; app icon moved to a picker modal
+(search, 20 most used, all ~120 icons); upload option removed.
+v5 2026-11-20  Back to a modal (as today), larger; opening an exception narrows the list to icon + name and the panel
+fills the rest. Adds Default reason code (today's Exception Management Tool) under Follow-up.
+Exception subtypes shown as "Variants" because "Reasons" clashes with reason codes.
+v6 2026-11-20  Multi-select now edits one exception and offers "Apply" or "Apply to all selected" (changed settings only);
+bulk bar reduced to count + clear; Shown on shows the first item + a "+N" badge and is wider;
+panel takes half the modal; adds Trigger AI review under Follow-up.
+v7 2026-11-20  Add exception is a two-step flow: a placeholder row appears at the top of the list and the panel asks only
+for a name; the rest of the settings open after Continue. Green "New" styling marks it.
+v8 2026-11-20  Once any row is ticked, clicking a row adds it to the selection and opens it; row clicks never untick.
+With nothing ticked, clicking a row only opens it. Apply to all counts only ticked rows.
+v9 2026-11-20  Adds a How it works page. Resident text and email move to Follow-up and notifications for every customer;
+with ReCollect on, admins pick the channel and a ReCollect follow-up action. Mock switch to turn ReCollect on or off.
+Integration help text moved off the UI.
+v10 2026-11-20 Exception subtypes now called Reasons. System reasons are listed with a show/hide checkbox; admins can add
+their own (idea). Contaminated / Unacceptable uses the real reason list. Dispatch reason code relabelled.
+Naming note moved to How it works; open questions updated.
+v11 2026-11-20 Real reason lists from rubicon-hauler-database (PickupExceptionTypeMapping): Contaminated / Unacceptable,
+Extra, Wait Time, Container Replacement, Oil Pickup; Damaged Container shows its UK-only reasons as hidden.
+Obstruction reasons marked as requested (COL-985).
+v12 2026-11-20 Opening an exception expands only General and the sections changed from the defaults (marked Customized);
+expanding a section scrolls the panel so that section sits at the top. Explained on How it works.
+v13 2026-11-20 Mock integrations menu (ReCollect, Billing, Vision AI); Trigger AI review shows only with Vision AI;
+reason-code help text removed; subtype and route filters relabelled as a driver preview with a banner.
+v14 2026-11-20 How it works: camera list and route groups answered and moved to Decisions; app work split out.
+v15 2026-11-20 With several exceptions ticked, settings that differ across them show a "Mixed" tag (hover lists each value);
+Apply to all asks for confirmation before making mixed settings the same. Icon can be applied to all.
+v16 2026-11-20 Ticking a checkbox while an exception is open (and nothing else ticked) ticks the open exception too.
+v17 2026-11-20 First tick opens the ticked row in the panel and leaves the previously open exception unticked.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pickup Exceptions — Configuration (v17 mock)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
+:root{
+--navy:#20315A; --nav:#242833; --green:#33A542; --page:#FAFAFC; --white:#FFFFFF; --border:#E5E7EB;
+--muted:#888888; --toggle-off:#CBD5E1; --check-border:#D9D9E1; --accordion:#EAEDF2; --active-card:#EEF1F8;
+--seg:#E0E1E8; --blue:#0066A6; --warn:#E8A317; --error:#D64545;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Montserrat',sans-serif;background:var(--page);color:var(--navy);font-size:14px}
+button,input,select,textarea{font-family:inherit}
+/* Top nav */
+.topnav{height:70px;background:var(--nav);display:flex;align-items:center;padding:0 24px;gap:8px}
+.logo{color:#fff;font-weight:600;font-size:18px;width:180px}
+.navlink{color:rgba(255,255,255,.8);font-size:15px;font-weight:500;padding:0 16px;height:70px;display:flex;align-items:center;border-bottom:4px solid transparent}
+.navlink.active{border-bottom-color:var(--green);color:#fff}
+.spacer{flex:1}
+/* Page */
+.settings-bg{padding:28px 32px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;filter:blur(1px);opacity:.7}
+.settings-card{background:#fff;border:1px solid var(--border);border-radius:5px;padding:14px 16px}
+.settings-card h3{font-size:15px;font-weight:600;margin-bottom:10px}
+.frow{display:flex;align-items:center;gap:10px;height:37px;font-size:13px;border-top:1px solid var(--border)}
+.frow .pen{margin-left:auto;color:var(--muted);cursor:pointer}
+.pex-shell{position:fixed;inset:0;background:rgba(36,40,51,.45);display:flex;align-items:center;justify-content:center;z-index:40}
+.pex-shell.hidden{display:none}
+.pex-modal{background:#fff;border-radius:8px;box-shadow:rgba(0,0,0,.2) 0 8px 32px;width:min(1440px,97vw);height:94vh;display:flex;flex-direction:column;overflow:hidden}
+.pex-mhead{height:60px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0}
+.pex-mhead h1{font-size:20px;font-weight:600}
+.page{padding:14px 24px 0;flex:1;display:flex;flex-direction:column;min-height:0}
+.crumb{font-size:12px;color:var(--muted);font-weight:300;margin-bottom:6px}
+.title-row{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+h1{font-size:24px;font-weight:600}
+.review-toggle{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
+.legend{display:none;gap:6px;margin-left:8px}
+body.review .legend{display:flex}
+/* Filter bar */
+.filters{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+.fgroup{display:flex;flex-direction:column;gap:4px}
+.flabel{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.fctl{height:34px;border:1px solid var(--border);border-radius:5px;background:#fff;font-size:13px;font-weight:300;color:var(--navy);padding:0 28px 0 10px;appearance:none;min-width:170px;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2320315A' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.fctl.search{background-image:none;min-width:220px;padding-right:10px}
+.fctl:focus,.input:focus,textarea:focus{outline:none;border-color:var(--navy)}
+.btn{height:36px;border-radius:5px;font-size:14px;font-weight:500;padding:0 30px;cursor:pointer;border:1px solid var(--navy)}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-secondary{background:transparent;color:var(--navy)}
+.btn-sm{height:30px;padding:0 14px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.link{background:none;border:none;color:var(--blue);font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+/* Bulk bar */
+.bulkbar{display:none;align-items:center;gap:12px;background:var(--active-card);border:1px solid var(--navy);border-radius:5px;padding:8px 14px;margin-bottom:10px;font-size:13px}
+.bulkbar.show{display:flex}
+/* Layout with panel */
+.work{display:flex;gap:16px;flex:1;min-height:0;padding-bottom:14px}
+.work.open .wide{display:none}
+.work.open .tablewrap{flex:1}
+.work.open .panel{flex:0 0 50%}
+.work.open tbody tr td{height:46px}
+.tablewrap{flex:1;background:#fff;border:1px solid var(--border);border-radius:5px;overflow-y:auto;min-width:0}
+thead th{position:sticky;top:0;z-index:2}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:12px 10px;background:#fff;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);cursor:pointer}
+tbody tr:nth-child(even){background:var(--page)}
+tbody tr:hover{background:var(--active-card)}
+tbody tr.open{background:var(--active-card);box-shadow:inset 3px 0 0 var(--navy)}
+tbody tr.inactive td.name-cell,tbody tr.inactive td.dim{opacity:.45}
+td{padding:0 10px;height:50px;font-size:14px;font-weight:300;vertical-align:middle}
+.c{text-align:center}
+.drag{color:#B4B9C6;cursor:grab}
+.icon-chip{width:30px;height:30px;border-radius:6px;background:var(--active-card);display:inline-flex;align-items:center;justify-content:center;color:var(--navy)}
+.icon-chip svg{width:18px;height:18px}
+.name-cell{font-weight:500}
+.src{display:inline-block;font-size:10px;font-weight:600;padding:1px 6px;border-radius:3px;margin-left:6px;vertical-align:middle}
+.src.vendor{background:#E6F4E8;color:#23762F}
+.src.edited{background:#E5F0F7;color:var(--blue)}
+.orig{display:block;font-size:11px;color:var(--muted);font-weight:300}
+.scope{font-size:12px;font-weight:400}
+.scope.limited{color:var(--blue)}
+.chev{color:#B4B9C6}
+.custom-dot{margin-left:auto!important;margin-right:10px;font-size:10px;font-weight:600;color:var(--blue);background:rgba(0,102,166,.08);border-radius:3px;padding:1px 6px;margin-left:8px}
+.custom-dot::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--blue);margin-right:5px;vertical-align:1px}
+.pbody{position:relative}
+.custom-dot + .ar{margin-left:0!important}
+.notify-row{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.mockmenu{position:relative;font-size:12px;color:var(--muted)}
+.mockmenu summary{list-style:none;cursor:pointer;border:1px dashed var(--check-border);border-radius:5px;padding:6px 10px}
+.mockmenu summary::-webkit-details-marker{display:none}
+.mockpop{position:absolute;right:0;top:34px;background:#fff;border:1px solid var(--border);border-radius:5px;box-shadow:rgba(0,0,0,.12) 0 6px 16px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;width:240px;z-index:30;color:var(--navy);font-size:13px}
+.mockpop label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.previewbar{display:none;align-items:center;gap:10px;background:rgba(0,102,166,.08);border-left:3px solid var(--blue);padding:8px 12px;font-size:13px;margin-bottom:10px;border-radius:0 4px 4px 0}
+.previewbar.show{display:flex}
+.mockswitch{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);border:1px dashed var(--check-border);border-radius:5px;padding:4px 10px}
+.howlink{background:none;border:1px solid var(--navy);color:var(--navy);border-radius:5px;height:30px;padding:0 12px;font-size:13px;cursor:pointer}
+.howpage{position:fixed;inset:0;background:var(--page);z-index:80;overflow-y:auto;display:none}
+.howpage.show{display:block}
+.howwrap{max-width:900px;margin:0 auto;padding:32px 32px 80px}
+.howwrap h1{font-size:26px;font-weight:600;margin-bottom:6px}
+.howwrap h2{font-size:18px;font-weight:600;margin:28px 0 10px;padding-top:16px;border-top:1px solid var(--border)}
+.howwrap p,.howwrap li{font-size:14px;font-weight:400;line-height:1.6}
+.howwrap ul{padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.howwrap .meta{font-size:12px;color:var(--muted)}
+.howwrap code{font-size:12px;background:#fff;border:1px solid var(--border);border-radius:3px;padding:0 4px}
+.howwrap .open{background:#FFF8E8;border-left:3px solid var(--warn);padding:10px 14px;border-radius:0 4px 4px 0}
+.howtop{position:sticky;top:0;background:var(--nav);color:#fff;height:56px;display:flex;align-items:center;padding:0 24px;gap:16px;z-index:2}
+.howtop button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:5px;height:32px;padding:0 14px;cursor:pointer;font-size:13px}
+tr.newrow{background:#EEF8F0!important;box-shadow:inset 3px 0 0 var(--green)}
+tr.newrow .name-cell{color:#23762F}
+.newbadge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--green);color:#fff;border-radius:3px;padding:2px 6px;margin-right:8px;vertical-align:middle}
+.panel.isnew{border-color:var(--green);box-shadow:0 0 0 2px rgba(51,165,66,.25)}
+.panel.isnew .phead{background:#EEF8F0}
+.step1{padding:28px 24px;display:flex;flex-direction:column;gap:14px;max-width:560px}
+.step1 h3{font-size:16px;font-weight:600}
+.step1 .input{height:46px;font-size:16px}
+.stepnote{font-size:12px;color:var(--muted)}
+.plus{display:inline-block;font-size:11px;font-weight:600;background:var(--active-card);color:var(--navy);border-radius:9px;padding:0 6px;cursor:help}
+.combo{position:relative}
+.combo-in{display:flex;align-items:center;gap:8px;height:38px;border:1px solid var(--border);border-radius:5px;padding:0 10px;background:#fff}
+.combo-in:focus-within{border-color:var(--navy)}
+.combo-in input{border:none;outline:none;flex:1;font-size:14px;color:var(--navy);background:transparent}
+.combo-in .cnt{font-size:12px;font-weight:600;background:var(--active-card);border-radius:10px;padding:2px 8px;white-space:nowrap}
+.combo-list{position:absolute;left:0;right:0;top:42px;background:#fff;border:1px solid var(--border);border-radius:5px;box-shadow:rgba(0,0,0,.12) 0 6px 16px;max-height:240px;overflow-y:auto;z-index:20}
+.combo-opt{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;cursor:pointer}
+.combo-opt:hover{background:var(--active-card)}
+.combo-grp{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--page);border-top:1px solid var(--border);cursor:pointer}
+.combo-sec{padding:10px 12px 6px;font-size:11px;font-weight:700;color:var(--navy);border-top:1px solid var(--border)}
+.combo-sec:first-child{border-top:none}
+.combo-meta{margin-left:auto;font-size:11px;color:var(--muted)}
+.icon-chip.big{width:44px;height:44px}
+.icon-chip.big svg{width:26px;height:26px}
+.combo-empty{padding:12px;font-size:13px;color:var(--muted)}
+.sel-list{border:1px solid var(--border);border-radius:5px;max-height:150px;overflow-y:auto}
+.sel-row{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:13px;border-bottom:1px solid var(--border)}
+.sel-row:last-child{border-bottom:none}
+.sel-row .g{color:var(--muted);font-size:11px;font-weight:300}
+.sel-row .x{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px}
+.sel-row.excl .n{color:#A33;text-decoration:line-through}
+.tabs{display:flex;border-bottom:1px solid var(--border);gap:20px}
+.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:8px 0;font-size:14px;color:var(--navy);cursor:pointer;display:flex;align-items:center;gap:6px}
+.tabs button.on{color:var(--green);border-bottom-color:var(--green);font-weight:500}
+.tabs .badge{font-size:11px;font-weight:600;background:var(--navy);color:#fff;border-radius:9px;padding:0 6px;min-width:18px;text-align:center}
+.tabs .badge.zero{background:var(--toggle-off);color:var(--navy)}
+.camopts{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.camopt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:5px;font-size:14px;cursor:pointer}
+.camopt:hover{background:var(--page)}
+.camopt.on{background:var(--active-card);font-weight:500}
+.camsumbox{border:1px solid var(--border);border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--page)}
+.camsumrow{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.camsumrow .iname{font-weight:600;width:72px;flex-shrink:0;padding-top:3px}
+.camchip{display:inline-block;background:var(--navy);color:#fff;border-radius:12px;padding:3px 10px;font-size:12px;margin:0 4px 4px 0}
+.camnone{color:var(--muted);font-size:12px;padding-top:3px}
+.intg{font-size:11px;font-weight:600;color:var(--blue);background:rgba(0,102,166,.08);border-radius:3px;padding:1px 6px;margin-left:6px}
+.instr-ic{display:inline-flex;margin-left:4px;vertical-align:-3px;color:var(--blue);cursor:help}
+.instr-ic svg{width:16px;height:16px}
+.camgrid{display:flex;flex-direction:column;gap:8px}
+.camsum{font-size:11px;color:var(--muted)}
+/* Checkbox */
+.cb{appearance:none;width:15px;height:15px;border:1px solid var(--check-border);border-radius:3px;background:transparent;cursor:pointer;vertical-align:middle;position:relative}
+.cb:checked{background:var(--navy);border-color:var(--navy)}
+.cb:checked::after{content:'';position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cb:indeterminate{background:var(--navy);border-color:var(--navy)}
+.cb:indeterminate::after{content:'';position:absolute;left:3px;top:6px;width:7px;height:2px;background:#fff}
+.cb:disabled{opacity:.4;cursor:not-allowed}
+/* Toggle */
+.tg{position:relative;display:inline-block;width:36px;height:20px;vertical-align:middle}
+.tg input{display:none}
+.tg span{position:absolute;inset:0;background:var(--toggle-off);border-radius:10px;cursor:pointer;transition:background .2s}
+.tg span::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.tg input:checked+span{background:var(--navy)}
+.tg input:checked+span::after{transform:translateX(16px)}
+.tg input:disabled+span{opacity:.4;cursor:not-allowed}
+.tg.mixed span{background:repeating-linear-gradient(45deg,#CBD5E1,#CBD5E1 4px,#AEB8C8 4px,#AEB8C8 8px)}
+/* Side panel */
+.panel{background:#fff;box-shadow:rgba(36,40,51,.10) 0 3px 6px;border:1px solid var(--border);border-radius:5px;display:none;flex-direction:column;flex:1;min-width:0}
+.panel.show{display:flex}
+.phead{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:12px}
+.phead h2{font-size:17px;font-weight:600}
+.phead .sub{font-size:12px;color:var(--muted);font-weight:300;margin-top:3px}
+.xbtn{margin-left:auto;background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer}
+.pbody{overflow-y:auto;flex:1}
+.acc{border-bottom:1px solid var(--border)}
+.acc-h{background:var(--accordion);height:38px;display:flex;align-items:center;padding:0 20px;font-weight:600;font-size:14px;cursor:pointer;user-select:none}
+.acc-h .ar{margin-left:auto;font-size:11px;transition:transform .2s}
+.acc.closed .ar{transform:rotate(-90deg)}
+.acc.closed .acc-b{display:none}
+.acc-b{max-width:720px;padding:14px 20px 18px;display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;position:relative}
+.field.row{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.lbl{font-size:13px;font-weight:500}
+.help{font-size:11px;color:var(--muted);font-weight:300;line-height:1.4}
+.input{height:38px;border:1px solid var(--border);border-radius:5px;padding:0 10px;font-size:14px;color:var(--navy);width:100%;background:#fff}
+textarea.input{height:auto;min-height:72px;padding:8px 10px;resize:vertical;line-height:1.4}
+select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2320315A' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.input:disabled{background:var(--page);color:var(--muted)}
+.counter{font-size:11px;color:var(--muted);text-align:right}
+.counter.over{color:var(--error)}
+.seg{display:flex;width:100%;background:var(--seg);border-radius:20px;padding:2px}
+.seg button{flex:1;border:none;background:transparent;font-size:12px;font-weight:500;color:var(--navy);padding:6px 14px;border-radius:20px;cursor:pointer}
+.seg button.on{background:var(--navy);color:#fff}
+.seg.mixed button.on{background:transparent;color:var(--navy);outline:1px dashed var(--navy)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:14px;padding:4px 10px;font-size:12px;background:#fff;cursor:pointer;user-select:none}
+.chip.on{border-color:var(--navy);background:var(--active-card);font-weight:500}
+.chip.excl.on{border-color:var(--error);background:#FDEDED;color:#A33;text-decoration:line-through}
+.chip.mixed{border-style:dashed}
+.grp-h{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:4px}
+.summary{font-size:12px;background:var(--page);border:1px solid var(--border);border-radius:5px;padding:8px 10px}
+.iconlib{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+.iconlib button{flex-direction:column;height:62px!important;gap:4px;font-size:9px;font-weight:400}
+.iconlib button span{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconlib button{height:38px;border:1px solid var(--border);border-radius:5px;background:#fff;color:var(--navy);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.iconlib button svg{width:20px;height:20px}
+.iconlib button.on{border:2px solid var(--navy);background:var(--active-card)}
+.upload{border:1px dashed var(--check-border);border-radius:5px;padding:10px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.reason{display:flex;align-items:center;gap:8px;font-size:13px}
+.reason .input{height:32px}
+.alert{border-left:3px solid;padding:9px 12px;font-size:13px;border-radius:0 4px 4px 0}
+.alert.info{border-color:var(--blue);background:rgba(0,102,166,.08)}
+.alert.warn{border-color:var(--warn);background:rgba(232,163,23,.10)}
+.pfoot{border-top:1px solid var(--border);padding:12px 20px;display:flex;justify-content:flex-end;gap:10px}
+.mixedtag.sel{color:#946200;border:1px solid #E8A317;background:#FFF6E0;cursor:help;font-size:10px;font-weight:600;border-radius:3px;padding:1px 6px;margin-left:6px}
+.selnote{margin:12px 20px 0;background:#FFF6E0;border-left:3px solid #E8A317;padding:8px 12px;font-size:12px;border-radius:0 4px 4px 0}
+.consol{list-style:none;padding:0!important;display:flex;flex-direction:column;gap:8px}
+.consol li{border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:13px}
+.consol .from{color:var(--muted);font-weight:300;font-size:12px}
+.mixedtag{font-size:10px;font-weight:600;color:var(--muted);border:1px dashed var(--muted);border-radius:3px;padding:0 5px;margin-left:6px}
+/* Review tags */
+.rt{display:none;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:3px;white-space:nowrap}
+body.review .rt{display:inline-block}
+.rt.today{background:#E9EBEF;color:#5A6273}
+.rt.ticket{background:#E5F0F7;color:var(--blue)}
+.rt.col{background:#FFF3DC;color:#946200}
+.rt.idea{background:#F1E8FB;color:#6B3FA0}
+body.review .field{padding-top:16px}
+.field .rt{position:absolute;right:0;top:0}
+/* Page footer */
+.pagefoot{flex-shrink:0;background:#fff;border-top:1px solid var(--border);padding:12px 32px;display:flex;align-items:center;gap:10px;box-shadow:0 -2px 6px rgba(36,40,51,.06)}
+.dirty{font-size:12px;color:var(--muted)}
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(36,40,51,.45);display:none;align-items:center;justify-content:center;z-index:60}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;box-shadow:rgba(0,0,0,.2) 0 8px 32px;width:520px}
+.mhead .xbtn{margin-left:auto}
+.mhead{height:60px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;font-size:18px;font-weight:600}
+.mbody{padding:20px 24px;font-size:14px;line-height:1.5;display:flex;flex-direction:column;gap:12px}
+.mbody ul{padding-left:18px;font-weight:300}
+.mfoot{border-top:1px solid var(--border);padding:14px 24px;display:flex;justify-content:flex-end;gap:10px}
+.toast{z-index:70;position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 20px;border-radius:5px;font-size:13px;display:none;z-index:60}
+</style>
+</head>
+<body>
+<div class="topnav">
+<div class="logo">⬡ Routeware</div>
+<div class="navlink">DISPATCH</div><div class="navlink">CUSTOMERS</div><div class="navlink">FLEET</div><div class="navlink">INSIGHTS</div>
+<div class="spacer"></div>
+<div class="navlink active">SETTINGS</div>
+</div>
+<div class="settings-bg">
+<div class="settings-card"><h3>User Profile</h3><div class="frow">Paulo Barbosa</div><div class="frow">paulo.barbosa@routeware.com</div></div>
+<div class="settings-card"><h3>Company Configuration</h3>
+<div class="frow"><input type="checkbox" class="cb" checked> Pickup Exceptions <span class="pen" id="pex-open-modal-button" title="Open">✎</span></div>
+<div class="frow"><input type="checkbox" class="cb" checked> Exception Management Tool <span class="pen">✎</span></div>
+<div class="frow"><input type="checkbox" class="cb" checked> Cityworks Configuration <span class="pen">✎</span></div></div>
+<div class="settings-card"><h3>Integrations</h3><div class="frow"><input type="checkbox" class="cb" checked> Samsara <span class="pen">✎</span></div><div class="frow"><input type="checkbox" class="cb" checked> ReCollect <span class="pen">✎</span></div></div>
+</div>
+<div class="pex-shell" id="pex-modal-shell"><div class="pex-modal" role="dialog" aria-labelledby="pex-modal-title">
+<div class="pex-mhead">
+<h1 id="pex-modal-title">Pickup Exceptions</h1>
+<label class="review-toggle"><span>Review mode</span>
+<span class="tg"><input type="checkbox" id="pex-review-mode-toggle"><span></span></span>
+<span class="legend">
+<span class="rt today">Today</span><span class="rt ticket">Ticketed</span><span class="rt col">COL idea</span><span class="rt idea">New idea</span>
+</span>
+</label>
+<details class="mockmenu" id="pex-mock-integrations-menu"><summary>Mock: integrations ▾</summary>
+<div class="mockpop"><span class="help">Mock only. Turn integrations on or off to see what the panel shows for each customer.</span>
+<label><input type="checkbox" class="cb" id="pex-mock-recollect-toggle" checked> ReCollect</label>
+<label><input type="checkbox" class="cb" id="pex-mock-billing-toggle" checked> Billing module</label>
+<label><input type="checkbox" class="cb" id="pex-mock-visionai-toggle" checked> Vision AI</label></div></details>
+<button class="howlink" id="pex-how-it-works-button">How it works</button>
+<button class="xbtn" style="margin-left:0" id="pex-modal-close-button" aria-label="Close">✕</button>
+</div>
+<div class="page">
+<div class="filters">
+<div class="fgroup"><span class="flabel">Vehicle type</span>
+<select class="fctl" id="pex-vehicle-type-select"><option>Residential</option><option>Front Load</option><option>Roll Off</option><option>Delivery / Utility</option><option>Snow Plow</option></select></div>
+<div class="fgroup"><span class="flabel">Preview: vehicle subtype <span class="rt idea">Idea</span></span>
+<select class="fctl" id="pex-vehicle-subtype-filter"></select></div>
+<div class="fgroup"><span class="flabel">Preview: route <span class="rt col">COL · KCMO</span></span>
+<select class="fctl" id="pex-route-filter"></select></div>
+<div class="fgroup"><span class="flabel">Source <span class="rt ticket">SCP-4825</span></span>
+<select class="fctl" id="pex-source-filter"><option value="">All sources</option><option value="system">System</option><option value="vendor">Vendor</option><option value="edited">Vendor edited</option></select></div>
+<div class="fgroup"><span class="flabel">&nbsp;</span>
+<input class="fctl search" id="pex-search-input" placeholder="🔍 Search exceptions"></div>
+<div class="spacer"></div>
+<button class="btn btn-primary" id="pex-add-exception-button">+ Add exception</button>
+</div>
+<div class="previewbar" id="pex-preview-bar"><span id="pex-preview-text"></span><button class="link" id="pex-preview-clear-button">Show all exceptions</button></div>
+<div class="bulkbar" id="pex-bulk-bar">
+<strong id="pex-bulk-count">0 selected</strong>
+<span class="help" style="font-size:12px">Click any row to add it. Change one exception, then choose Apply to all selected.</span>
+<button class="link" id="pex-bulk-clear-button">Clear selection</button>
+</div>
+<div class="work">
+<div class="tablewrap">
+<table>
+<thead><tr>
+<th style="width:34px"><input type="checkbox" class="cb" id="pex-select-all-checkbox"></th>
+<th class="wide" style="width:24px"></th>
+<th style="width:46px">Icon</th>
+<th>Exception</th>
+<th class="c wide" style="width:70px">Active</th>
+<th class="c wide" style="width:80px">Default<br>quick button</th>
+<th class="wide" style="width:110px">Picture</th>
+<th class="wide" style="width:260px">Shown on</th>
+<th class="wide" style="width:24px"></th>
+</tr></thead>
+<tbody id="pex-rows"></tbody>
+</table>
+</div>
+<aside class="panel" id="pex-side-panel">
+<div class="phead">
+<div><h2 id="pex-panel-title">Exception</h2><div class="sub" id="pex-panel-sub"></div></div>
+<button class="xbtn" id="pex-panel-close-button" aria-label="Close">✕</button>
+</div>
+<div class="pbody" id="pex-panel-body"></div>
+<div class="pfoot">
+<button class="btn btn-secondary" id="pex-panel-cancel-button">Cancel</button>
+<button class="btn btn-secondary" id="pex-panel-apply-button">Apply</button>
+<button class="btn btn-primary" id="pex-panel-apply-all-button" style="display:none">Apply to all selected</button>
+</div>
+</aside>
+</div>
+</div>
+<div class="pagefoot">
+<span class="dirty" id="pex-dirty-note">No unsaved changes</span>
+<div class="spacer"></div>
+<button class="btn btn-secondary" id="pex-return-defaults-button">Return to defaults</button>
+<button class="btn btn-primary" id="pex-save-button">Save</button>
+</div>
+</div></div>
+<div class="overlay" id="pex-icon-modal">
+<div class="modal" style="width:720px">
+<div class="mhead">Choose an app icon<button class="xbtn" id="pex-icon-modal-close-button">✕</button></div>
+<div class="mbody" style="gap:14px">
+<input class="input" id="pex-icon-modal-search" placeholder="Search icons, for example bin, tire, blocked">
+<div id="pex-icon-modal-body" style="max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:14px"></div>
+</div>
+<div class="mfoot"><button class="btn btn-secondary" id="pex-icon-modal-cancel-button">Cancel</button><button class="btn btn-primary" id="pex-icon-modal-select-button">Use this icon</button></div>
+</div>
+</div>
+<div class="overlay" id="pex-consolidate-modal">
+<div class="modal" style="width:600px">
+<div class="mhead">Make these settings the same?</div>
+<div class="mbody" id="pex-consolidate-body"></div>
+<div class="mfoot"><button class="btn btn-secondary" id="pex-consolidate-back-button">Go back</button><button class="btn btn-primary" id="pex-consolidate-confirm-button">Apply to all</button></div>
+</div>
+</div>
+<div class="overlay" id="pex-quick-button-modal">
+<div class="modal">
+<div class="mhead">Some drivers lose their default quick button</div>
+<div class="mbody" id="pex-qb-modal-body"></div>
+<div class="mfoot">
+<button class="btn btn-secondary" id="pex-qb-modal-back-button">Go back</button>
+<button class="btn btn-primary" id="pex-qb-modal-confirm-button">Save anyway</button>
+</div>
+</div>
+</div>
+<div class="howpage" id="pex-how-page">
+<div class="howtop"><strong>Pickup Exceptions — how it works</strong><span style="flex:1"></span><button id="pex-how-back-button">← Back to the mock</button></div>
+<div class="howwrap">
+<h1>Pickup Exceptions configuration</h1>
+<p class="meta">Mock v9 · 20 November 2026 · Functional reference only. All visuals must match the existing SmartCity Portal look and feel.</p>
+<h2>Where it lives</h2>
+<ul>
+<li>It stays a modal opened from <strong>Application Settings › Company Configuration › Pickup Exceptions</strong>, as today. The modal is wider so the side panel fits.</li>
+<li>With no exception open, the modal shows the full table. With one open, the list keeps the icon and name, and the side panel takes half the modal.</li>
+<li>The vehicle type stays the first choice. Every setting is still saved per vendor and vehicle type.</li>
+</ul>
+<h2>Selecting and editing</h2>
+<ul>
+<li>With nothing ticked, clicking a row opens that exception. Browsing never ticks anything.</li>
+<li>The first tick opens that row in the panel. Any exception that was open before stays unticked.</li>
+<li>Once one row is ticked, clicking any other row ticks it and opens it. A row click never unticks a row; only the checkbox does.</li>
+<li>The panel footer shows <strong>Apply</strong> (this exception only) and, when two or more rows are ticked, <strong>Apply to all N selected</strong>. N counts only ticked rows.</li>
+<li>With two or more ticked, the panel shows the open exception's settings. A yellow note says how many settings differ across the selection, and each one carries a <strong>Mixed · N values</strong> tag. Hovering the tag lists every exception's value.</li>
+<li>Apply to all copies only the settings changed in that session, icon included. It never copies the name, reasons or default quick button, which belong to one exception.</li>
+<li>If a changed setting is Mixed, Apply to all first asks <strong>Make these settings the same?</strong> and lists each one with its current values and the new value.</li>
+<li>The bar above the table shows the count and <strong>Clear selection</strong>. There are no separate Activate or Deactivate buttons.</li>
+</ul>
+<h2>Opening an exception</h2>
+<ul>
+<li>The panel opens <strong>General</strong> plus only the sections where this exception differs from the defaults. Those sections carry a <strong>Customized</strong> tag. Everything at its default stays collapsed.</li>
+<li>Expanding a section scrolls the panel so that section sits at the top, so the admin always lands on what they opened.</li>
+<li>Collapsed or expanded sections reset each time a different exception opens.</li>
+<li>Defaults used: Driver app (no quick button, Alert details None, stop Not serviced), Photo (Optional, no instructions, no cameras), Reasons (off), Where drivers see it (All and All), Follow-up (no reason code, no AI review, no notifications, counts as Issue Reported), ReCollect (no follow-up). Billing always starts collapsed.</li>
+</ul>
+<h2>Adding an exception</h2>
+<ul>
+<li><strong>+ Add exception</strong> adds a green <strong>New</strong> row at the top of the list and outlines the panel in green.</li>
+<li>Step 1 asks only for the name. <strong>Continue</strong> stays disabled until there is a name; Enter also continues.</li>
+<li>Step 2 shows every section. The footer button reads <strong>Add exception</strong>. The new exception lands at the top of the list.</li>
+<li>Customer requests that only add or rename an exception (COL-868, COL-989, COL-1068) become something the admin does here.</li>
+</ul>
+<h2>Previewing what a driver sees</h2>
+<ul>
+<li>The <strong>Preview: vehicle subtype</strong> and <strong>Preview: route</strong> filters answer one question: which exceptions does a driver in this vehicle, on this route, get? A blue bar states the preview and offers <strong>Show all exceptions</strong>.</li>
+<li>An exception stays in the list when its vehicle subtype and route settings both include the chosen values. The main use is support: "why can't my driver see Blocked?"</li>
+</ul>
+<h2>Integrations</h2>
+<ul>
+<li>ReCollect, Billing and Vision AI settings show only for customers that have those integrations. The mock's integrations menu turns each one on or off for review.</li>
+</ul>
+<h2>Table columns</h2>
+<ul>
+<li>Icon, Exception (with Vendor or Vendor edited tag), Active, Default quick button, Picture, Shown on.</li>
+<li>Picture shows a text-box icon when the exception has photo instructions; hovering shows them.</li>
+<li>Shown on lists the first vehicle subtype or route and a <strong>+N</strong> tag for the rest; hovering the tag lists them.</li>
+</ul>
+<h2>Quick button</h2>
+<ul>
+<li><strong>Default quick button</strong> (live, SCP-4821): the exception logged when a driver taps the quick button. One per vehicle type.</li>
+<li><strong>Quick button set</strong> (SCP-4823): exceptions a driver can switch the quick button to. Set in the panel only.</li>
+<li>Having no default quick button is allowed. The app then uses the next exception in list order that applies to the driver.</li>
+<li>If a vehicle subtype or route limit hides the default quick button from some drivers, Save shows a modal naming each affected group and the fallback it gets.</li>
+</ul>
+<h2>Photo</h2>
+<ul>
+<li>Picture stays None, Optional or Required.</li>
+<li><strong>Photo instructions</strong>: up to 200 characters, shown only when Picture is Optional or Required. The driver sees them on the tablet camera screen. They don't apply to vehicle camera captures.</li>
+<li><strong>Vehicle cameras</strong> (COL-852): one tab per camera integration. Only integrations that are active for the customer show. Each integration provides its own camera list, up to 6 cameras. The summary lists the selected cameras for every integration.</li>
+</ul>
+<h2>Where drivers see it</h2>
+<ul>
+<li>Vehicle subtypes and routes each have <strong>All</strong>, <strong>All except…</strong> and <strong>Only…</strong>. New exceptions start at All.</li>
+<li>All except is the usual case: take one route out. Only is for an exception that belongs to a few routes.</li>
+<li>The picker is a searchable dropdown. For routes it lists the customer's <strong>route groups</strong> first (for example Wednesday routes or Christmas week), then <strong>route types</strong>, then the routes. Ticking a group or type ticks its routes.</li>
+<li>Picked items show in a list under the picker, each with a remove button. Excluded items show struck through.</li>
+<li>A driver sees the exception only when it applies to both their vehicle subtype and their route. Under All or All except, new routes and new vehicle subtypes get the exception automatically.</li>
+<li>Route limits came from Jimmy at KCMO (Routeware Summit 2026).</li>
+</ul>
+<h2>Follow-up and notifications</h2>
+<ul>
+<li><strong>Dispatch reason code</strong> (today "Default reason code"): the code dispatch gets when the exception is logged. This setting lives on the separate Exception Management Tool page today.</li>
+<li><strong>Trigger AI review</strong>: shows only when the customer has Vision AI. Sends the exception photo to Vision AI to check for contaminants.</li>
+<li><strong>Notify residents</strong>: text, email, or both, for every customer (COL-846).</li>
+<li>When the customer has ReCollect, a <strong>Send through</strong> choice appears: SmartCity or ReCollect.</li>
+<li><strong>Counts as Issue Reported</strong> (COL-854): whether the stop shows as Issue Reported on the Route Tracker and route details.</li>
+</ul>
+<h2>ReCollect (only when the integration is active)</h2>
+<ul>
+<li>One choice for what ReCollect does when the exception is logged: no follow-up, schedule a return pickup the next day, schedule a return pickup on the next service day, ask the resident to reschedule, or close the request.</li>
+<li>Related: SCP-4837 (ReCollect exception to service request configuration) and COL-963.</li>
+</ul>
+<h2>Other settings</h2>
+<ul>
+<li><strong>App icon</strong>: chosen from a fixed library in a picker modal, with the 20 most used first and search. No uploads; the development team recommended against custom images.</li>
+<li><strong>Reasons</strong>: today called Exception subtypes (Enable subtype, Default subtype). Renamed so the screen never says plain "subtypes" next to vehicle subtypes. Example: Contaminated / Unacceptable → Tire.</li>
+<li>System reasons are predefined. Admins choose which ones drivers see and the default. Adding custom reasons is an idea to confirm (COL-1062, COL-985).</li>
+<li><strong>When a driver logs this exception, the stop is</strong>: Not serviced, Serviced or Ask the driver (SCP-1819, COL-963, COL-919).</li>
+<li><strong>Billing</strong>: unchanged from today; shows only when the billing module and exception charges are on.</li>
+</ul>
+<h2>Decisions</h2>
+<ul>
+<li>Camera lists come from each camera integration, or from that integration's own setup screen. This page only picks from them; there is no way to add a camera here.</li>
+<li>Route groups come from another part of SmartCity, and every customer can create them. This page only picks from them.</li>
+<li>The Exception Management Tool page retires; the dispatch reason code moves here.</li>
+</ul>
+<h2>App work (SmartCity App)</h2>
+<ul>
+<li>Show the exception's photo instructions on the tablet camera screen.</li>
+<li>When the default quick button doesn't apply to the driver, use the next exception in list order.</li>
+<li>Show the driver only the exceptions that apply to their vehicle subtype and route, unless the API already sends a filtered list (see open questions).</li>
+</ul>
+<h2>Open questions</h2>
+<div class="open"><ul>
+<li>Jared: can vehicle subtype and route limits sit on top of the current per-vehicle-type settings without changing how they're saved?</li>
+<li>Jared: effort to move the dispatch reason code here and carry existing codes over.</li>
+<li>Reasons: keep the predefined list only, or let admins add their own?</li>
+<li>Exception list per driver: does the API send the app only the exceptions that apply to the driver's vehicle subtype and route (no app change), or does the app filter the full list? Jared and the mobile team.</li>
+</ul></div>
+</div>
+</div>
+<div class="toast" id="pex-toast">Pickup exceptions saved</div>
+<script>
+/* ---------- Icon library (generic glyphs) ---------- */
+const ICONS={
+bin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+binx:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M6 7l1 13h10l1-13M10 11l4 5M14 11l-4 5"/></svg>',
+block:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/></svg>',
+car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15l2-6h12l2 6v3H4z"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg>',
+warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 17H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+bio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="6" r="3"/><circle cx="7" cy="15" r="3"/><circle cx="17" cy="15" r="3"/></svg>',
+over:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 10l1 10h10l1-10M5 10h14"/><path d="M8 10c0-3 2-5 4-5s4 2 4 5"/></svg>',
+crack:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M6 7l1 13h10l1-13M12 9l-2 4 3 2-2 4"/></svg>',
+plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
+sofa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12v6h16v-6M6 12V8h12v4M4 12h3v3h10v-3h3"/></svg>',
+pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>',
+q:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M10 9.5a2 2 0 1 1 2.5 2c-.5.2-.5.8-.5 1.5M12 16v.5"/></svg>',
+flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 21V4M6 4h11l-2 4 2 4H6"/></svg>',
+ruler:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9h18v6H3zM7 9v3M11 9v3M15 9v3M19 9v3"/></svg>',
+tree:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l6 9h-4l4 6H6l4-6H6zM12 18v3"/></svg>',
+wire:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8c4 4 14 4 18 0M5 6v14M19 6v14"/></svg>'
+};
+const INSTR_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg>';
+/* ---------- Icon library: base glyphs x badges (stand-in for the real design set) ---------- */
+const BASE={
+'Bin':'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>','Cart':'<path d="M6 6h12l-1 14H7zM5 6h14M9 20v1M15 20v1"/>','Dumpster':'<path d="M3 9h18l-2 10H5zM3 9l3-4h12l3 4"/>',
+'Bag':'<path d="M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0"/>','Box':'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>','Furniture':'<path d="M4 12v6h16v-6M6 12V8h12v4M4 12h3v3h10v-3h3"/>',
+'Tire':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>','Tree':'<path d="M12 3l6 9h-4l4 6H6l4-6H6zM12 18v3"/>','Leaf':'<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8"/>',
+'Car':'<path d="M4 15l2-6h12l2 6v3H4z"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/>','Truck':'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/>',
+'Gate':'<path d="M4 4v16M20 4v16M4 8h16M4 14h16M8 8v6M12 8v6M16 8v6"/>','House':'<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>','Pin':'<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+'Road':'<path d="M8 3L5 21M16 3l3 18M12 4v3M12 10v3M12 16v3"/>','Cone':'<path d="M10 4h4l4 14H6zM8 11h8M5 18h14v2H5z"/>','Wires':'<path d="M3 8c4 4 14 4 18 0M5 6v14M19 6v14"/>',
+'Liquid':'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>','Fire':'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3 0-3 0-5 0-7z"/>','Biohazard':'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="6" r="3"/><circle cx="7" cy="15" r="3"/><circle cx="17" cy="15" r="3"/>',
+'Snow':'<path d="M12 3v18M4 7.5l16 9M4 16.5l16-9"/>','Dog':'<path d="M6 10l-2-5 4 2h8l4-2-2 5v5a5 5 0 0 1-12 0z"/><circle cx="10" cy="12" r=".8"/><circle cx="14" cy="12" r=".8"/>','Lock':'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+'Ruler':'<path d="M3 9h18v6H3zM7 9v3M11 9v3M15 9v3M19 9v3"/>','Flag':'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>','Camera':'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>',
+'Person':'<circle cx="12" cy="7" r="3"/><path d="M5 20c0-4 3-7 7-7s7 3 7 7"/>','Clock':'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>','Question':'<circle cx="12" cy="12" r="8"/><path d="M10 9.5a2 2 0 1 1 2.5 2c-.5.2-.5.8-.5 1.5M12 16v.5"/>','Overflow':'<path d="M6 10l1 10h10l1-10M5 10h14"/><path d="M8 10c0-3 2-5 4-5s4 2 4 5"/>'};
+const BADGE={'':'',' – blocked':'<circle cx="18" cy="18" r="4.5" fill="#fff"/><path d="M16 16l4 4M20 16l-4 4"/>',' – warning':'<circle cx="18" cy="18" r="4.5" fill="#fff"/><path d="M18 15.8v2.6M18 20v.3"/>',' – done':'<circle cx="18" cy="18" r="4.5" fill="#fff"/><path d="M16 18l1.5 1.5 3-3"/>'};
+const ICONLIB={};
+Object.entries(BASE).forEach(([n,p])=>Object.entries(BADGE).forEach(([bn,bp])=>{ICONLIB[n+bn]=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${p}${bp}</svg>`;}));
+const RC_ACTIONS=['No follow-up','Schedule a return pickup the next day','Schedule a return pickup on the next service day','Ask the resident to reschedule','Close the request'];
+const REASON_CODES=['Audit','Clean-Up','Courtesy','Extra','Group Community','Half Empty','Illegal Dumping','Improper Set Out','Late Set Out','Miscellaneous','Missed Collection','No Set Out','Non-Scheduled','Return Trip','Seasonal Account','Service Charge','Special Event Account','Stray Can','Temp Pick-up'];
+const MOST_USED=['Bin – blocked','Car','Biohazard','Overflow','Bin – warning','Furniture','Pin','Tree','Bin','Cart','Tire','Wires','Flag','Ruler','Gate','Dog','Liquid','Box','Cone','Question'];
+/* ---------- Data ---------- */
+const CAM_INTEGRATIONS={'Samsara':['Forward-facing','Driver-facing','Left side','Right side'],'Motive':['Forward-facing','Driver-facing','Left side','Right side','Rear','Hopper'],'Howen':['Front','Left','Right','Rear','Hopper','Cab']};
+const ACTIVE_CAMS=['Samsara','Motive','Howen'];
+let INTEGRATIONS={recollect:true,billing:true,visionai:true};
+const VSUB={'Residential':['Rear Load','Automated Side Load','Semi-Automated','Rear Load – Split Body','ASL – Split Body','Rear Load – Add-on Tipper','Cart Delivery','Grapple'],'Front Load':['Standard','Add-on: Compactor'],'Roll Off':['Hook Lift','Cable'],'Delivery / Utility':['Pickup Truck','Box Truck'],'Snow Plow':['Light Plow','Heavy Plow']};
+const DAYS=['MON','TUE','WED','THU','FRI'];
+const ROUTES=[
+{g:'Residential Trash',r:DAYS.flatMap(d=>[1,2,3,4].map(n=>`RES-${d}-${n}`))},
+{g:'Recycling',r:DAYS.flatMap(d=>[1,2].map(n=>`REC-${d}-${n}`))},
+{g:'Yard Waste',r:['YW-MON-1','YW-WED-1','YW-FRI-1']},
+{g:'Storm Debris',r:['SD-1','SD-2','SD-3']},
+{g:'Bulky Items',r:['BLK-NORTH','BLK-SOUTH','BLK-EAST']}];
+const USER_GROUPS=[
+{g:'Wednesday routes',r:ROUTES.flatMap(x=>x.r).filter(r=>r.includes('WED'))},
+{g:'Christmas week',r:['RES-THU-1','RES-THU-2','RES-FRI-1','RES-FRI-2','REC-THU-1','REC-FRI-1']},
+{g:'North district',r:['RES-MON-1','RES-TUE-1','REC-MON-1','YW-MON-1','BLK-NORTH']},
+{g:'Storm season',r:['SD-1','SD-2','SD-3','BLK-NORTH','BLK-SOUTH']}];
+const ALLROUTES=ROUTES.flatMap(g=>g.r);
+const PIC=['None','Optional','Required'];
+const SERVICE=['Not serviced','Serviced','Ask the driver'];
+let rows=[
+{id:1,reasonCode:'Return Trip',name:'Not Out',src:'system',icon:'Bin – blocked',active:true,qbDefault:true,qbSet:true,pic:'Optional',alert:'None',instr:'',service:'Not serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:true,email:false},via:'ReCollect',rcAction:'Schedule a return pickup the next day',cams:{}},
+{id:2,reasonCode:'Return Trip',name:'Blocked',src:'system',icon:'Car',active:true,qbDefault:false,qbSet:true,pic:'Required',alert:'None',instr:'Show the vehicle or object blocking the bin and the house number.',service:'Not serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:true,email:false},via:'ReCollect',rcAction:'Schedule a return pickup the next day',cams:{'Samsara':['Forward-facing']}},
+{id:3,reasonCode:'Half Empty',name:'Contaminated / Unacceptable',src:'system',icon:'Biohazard',active:true,qbDefault:false,qbSet:true,pic:'Required',alert:'Required',instr:'Open lid. Show the contents and the bin number.',service:'Ask the driver',reasonsOn:true,reasons:['Tire','Yard waste','Hazardous','Bagged recycling'],defReason:'Tire',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:true,email:false},via:'ReCollect',rcAction:'Schedule a return pickup the next day',cams:{}},
+{id:4,reasonCode:'Extra',name:'Overflowing',src:'system',icon:'Overflow',active:true,qbDefault:false,qbSet:false,pic:'Optional',alert:'None',instr:'',service:'Serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:false,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}},
+{id:5,reasonCode:'Extra',name:'Damaged Container',src:'system',icon:'Bin – warning',active:true,qbDefault:false,qbSet:false,pic:'Required',alert:'Optional',instr:'Show the damage up close, then the whole bin.',service:'Serviced',reasonsOn:false,reasons:['Burnt out Container','Clamping Edge Broken','Container lost in Vehicle','Damaged Sacks','Damaged Sacks Handle'],ukOnly:true,defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}},
+{id:6,name:'Bulk Item',src:'system',icon:'Furniture',active:true,qbDefault:false,qbSet:false,pic:'Optional',alert:'None',instr:'',service:'Not serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'except',rt:['SD-1','SD-2','SD-3'],issue:true,notify:{text:true,email:false},via:'ReCollect',rcAction:'Schedule a return pickup the next day',cams:{}},
+{id:7,reasonCode:'Half Empty',name:"Couldn't Locate",src:'system',icon:'Pin',active:true,qbDefault:false,qbSet:true,pic:'None',alert:'None',instr:'',service:'Not serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:true,email:false},via:'ReCollect',rcAction:'Schedule a return pickup the next day',cams:{}},
+{id:8,name:'Obstruction',src:'system',icon:'Tree',active:true,qbDefault:false,qbSet:false,pic:'Required',alert:'None',instr:'Show what is in the way from the truck cab.',service:'Not serviced',reasonsOn:true,reasons:['Overgrown vegetation / trees','Low hanging wires'],requested:true,defReason:'',vsMode:'only',vs:['Automated Side Load'],rtMode:'all',rt:[],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{'Samsara':['Forward-facing','Right side'],'Motive':['Right side','Hopper']}},
+{id:9,name:'Unacceptable',orig:'Contamination – Recycling',src:'edited',icon:'Biohazard – warning',active:true,qbDefault:false,qbSet:false,pic:'Required',alert:'None',instr:'',service:'Not serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:true,email:false},via:'ReCollect',rcAction:'Schedule a return pickup the next day',cams:{}},
+{id:10,name:'Inspector Flagged',src:'vendor',icon:'Flag',active:true,qbDefault:false,qbSet:false,pic:'Required',alert:'None',instr:'Include the inspector tag on the cart.',service:'Serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:false,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}},
+{id:11,name:'Not 5ft Apart',src:'vendor',icon:'Ruler',active:false,qbDefault:false,qbSet:false,pic:'Optional',alert:'None',instr:'',service:'Serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:false,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}},
+{id:12,name:'Storm Debris Left',src:'vendor',icon:'Wires',active:true,qbDefault:false,qbSet:false,pic:'Required',alert:'None',instr:'Show the full pile and the street sign if visible.',service:'Not serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'only',rt:['SD-1','SD-2','SD-3'],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{'Motive':['Left side','Right side']}},
+{id:13,name:'Extra',icon:'Bin – done',pic:'Required',reasonsOn:true,reasons:['Yard','Box','Bag','Dump','Bundle','Tire','Other','Yard Waste','Cart','Can'],defReason:'Cart',src:'system',active:true,qbDefault:false,qbSet:false,alert:'None',instr:'',service:'Not serviced',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}},
+{id:14,name:'Wait Time',icon:'Clock',pic:'Optional',reasonsOn:true,reasons:['Blocked by Car','Blocked by Delivery Truck','Dump Site','Other'],defReason:'',src:'system',active:true,qbDefault:false,qbSet:false,alert:'None',instr:'',service:'Not serviced',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}},
+{id:15,name:'Container Replacement',icon:'Cart – warning',pic:'Required',reasonsOn:true,reasons:['Lid','Sidewall','Backdoor','Other'],defReason:'',src:'system',active:true,qbDefault:false,qbSet:false,alert:'None',instr:'',service:'Not serviced',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}},
+{id:16,name:'Oil Pickup',icon:'Liquid',pic:'Optional',reasonsOn:true,reasons:['Improper Set Out','Improper Container','No Screw Top','Not Taped','Quantity','Filter Not Drained','Improper Bagging','Prohibited Item (Contaminated/Unacceptable)'],defReason:'',src:'system',active:true,qbDefault:false,qbSet:false,alert:'None',instr:'',service:'Not serviced',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}}
+];
+const CONTAM_REASONS=['Do Not Bag Recyclables (no garbage)','No Plastic Bags (return to retail)','No Food or Liquid (empty all containers)','No Electronics (drop-off only)','No Tanglers, Cords, Hoses Or Chains','No Tanks, Wood, Plastic Furniture or Metal','Styrofoam','Textiles','Single Stream Recycling','Yard Waste','Trash Container Unacceptable','Improper Set-out of Loose Trash','Tire','Other'];
+const CONTAM_UK=['Household Waste','Cardboard','Garden Waste','Animal Waste','Nappy Waste','Rubble','Paint','Food in Packaging','Food Waste','Non-Recycling','Turf-Soil','Polystyrene','Glass','Loose Food Waste','Split Bags','Contaminated Recycling','Unacceptable Items','Ash Waste','Non-Biodegradable Bags'];
+rows.forEach(r=>{r.reasons=(r.id===3?CONTAM_REASONS:r.reasons).map(n=>({n,sys:r.src!=='vendor'&&!r.requested,on:!r.ukOnly,uk:!!r.ukOnly,req:!!r.requested}));
+if(r.id===3)CONTAM_UK.forEach(n=>r.reasons.push({n,sys:true,on:false,uk:true}));});
+rows.find(r=>r.id===3).defReason='Do Not Bag Recyclables (no garbage)';
+let saved=JSON.parse(JSON.stringify(rows));
+let selected=new Set();
+let editing=null; // {ids:[], draft:{}, isNew:bool}
+let dirty=false;
+let camInt='Samsara';
+let combo={vs:{open:false,q:''},rt:{open:false,q:''}};
+let accClosed=new Set();
+const SECTION_DEFAULTS={
+'Driver app':d=>!d.qbDefault&&!d.qbSet&&d.alert==='None'&&d.service==='Not serviced',
+'Photo':d=>d.pic==='Optional'&&!d.instr&&!Object.values(d.cams||{}).some(a=>a.length),
+'Reasons':d=>!d.reasonsOn,
+'Where drivers see it':d=>d.vsMode==='all'&&d.rtMode==='all',
+'Follow-up and notifications':d=>!d.reasonCode&&!d.ai&&!d.notify.text&&!d.notify.email&&d.issue!==false,
+'ReCollect':d=>!d.rcAction||d.rcAction==='No follow-up',
+'Billing':d=>true};
+function customized(t,d){return SECTION_DEFAULTS[t]?!SECTION_DEFAULTS[t](d):false;}
+function initAccState(d){accClosed=new Set(Object.keys(SECTION_DEFAULTS).filter(t=>!customized(t,d)));}
+const $=s=>document.querySelector(s);
+/* ---------- Helpers ---------- */
+function more(list){return list.length>1?` <span class="plus" title="${list.slice(1).join(', ')}">+${list.length-1}</span>`:''}
+function scopeText(r){
+const parts=[];
+if(r.vsMode==='only')parts.push('Only '+r.vs[0]+more(r.vs));
+else if(r.vsMode==='except')parts.push('All subtypes except '+r.vs[0]+more(r.vs));
+if(r.rtMode==='only')parts.push('Only '+r.rt[0]+more(r.rt));
+else if(r.rtMode==='except')parts.push('All routes except '+r.rt[0]+more(r.rt));
+return parts.length?parts.join('<br>'):'All';
+}
+function appliesTo(r,vsub,route){
+if(vsub){ if(r.vsMode==='only'&&!r.vs.includes(vsub))return false; if(r.vsMode==='except'&&r.vs.includes(vsub))return false; }
+if(route){ if(r.rtMode==='only'&&!r.rt.includes(route))return false; if(r.rtMode==='except'&&r.rt.includes(route))return false; }
+return true;
+}
+function markDirty(){dirty=true;$('#pex-dirty-note').textContent='Unsaved changes';}
+function tag(kind,txt){return `<span class="rt ${kind}">${txt}</span>`}
+/* ---------- Filters ---------- */
+function fillFilters(){
+const vt=$('#pex-vehicle-type-select').value;
+$('#pex-vehicle-subtype-filter').innerHTML='<option value="">All vehicle subtypes</option>'+VSUB[vt].map(s=>`<option>${s}</option>`).join('');
+$('#pex-route-filter').innerHTML='<option value="">All routes</option>'+ROUTES.map(g=>`<optgroup label="${g.g}">${g.r.map(r=>`<option>${r}</option>`).join('')}</optgroup>`).join('');
+}
+/* ---------- Table ---------- */
+function renderTable(){
+const vsub=$('#pex-vehicle-subtype-filter').value, route=$('#pex-route-filter').value,
+src=$('#pex-source-filter').value, q=$('#pex-search-input').value.toLowerCase();
+const list=rows.filter(r=>appliesTo(r,vsub,route)&&(!src||r.src===src)&&(!q||r.name.toLowerCase().includes(q)));
+const newRow=editing&&editing.isNew?`<tr class="newrow open" id="pex-row-new"><td></td><td class="wide"></td><td><span class="icon-chip">${ICONLIB[editing.draft.icon]}</span></td><td class="name-cell"><span class="newbadge">New</span>${editing.draft.name||'Untitled exception'}</td><td class="wide" colspan="5"></td></tr>`:'';
+$('#pex-rows').innerHTML=newRow+list.map(r=>`
+<tr data-id="${r.id}" id="pex-row-${r.id}" class="${r.active?'':'inactive'} ${editing&&editing.ids.includes(r.id)?'open':''}">
+<td onclick="event.stopPropagation()"><input type="checkbox" class="cb row-cb" id="pex-row-select-${r.id}" data-id="${r.id}" ${selected.has(r.id)?'checked':''}></td>
+<td class="drag wide">⠿</td>
+<td class="dim"><span class="icon-chip">${ICONLIB[r.icon]}</span></td>
+<td class="name-cell">${r.name}${r.src==='vendor'?'<span class="src vendor">Vendor</span>':''}${r.src==='edited'?'<span class="src edited">Vendor edited</span><span class="orig">System name: '+r.orig+'</span>':''}</td>
+<td class="c wide" onclick="event.stopPropagation()"><label class="tg"><input type="checkbox" class="row-active" data-id="${r.id}" id="pex-row-active-${r.id}" ${r.active?'checked':''}><span></span></label></td>
+<td class="c wide" onclick="event.stopPropagation()"><label class="tg"><input type="checkbox" class="row-qbd" data-id="${r.id}" id="pex-row-qb-default-${r.id}" ${r.qbDefault?'checked':''} ${r.active?'':'disabled'}><span></span></label></td>
+<td class="dim wide" style="white-space:nowrap">${r.pic}${r.instr&&r.pic!=='None'?` <span class="instr-ic" id="pex-row-instructions-icon-${r.id}" title="Photo instructions: ${r.instr.replace(/"/g,'&quot;')}">${INSTR_IC}</span>`:''}</td>
+<td class="dim wide"><span class="scope ${scopeText(r)==='All'?'':'limited'}">${scopeText(r)}</span></td>
+<td class="chev wide">›</td>
+</tr>`).join('') || `<tr><td colspan="10" style="text-align:center;color:var(--muted);height:80px">No exceptions match these filters.</td></tr>`;
+document.querySelectorAll('#pex-rows tr[data-id]').forEach(tr=>tr.onclick=()=>{const id=+tr.dataset.id;if(selected.size>0&&!selected.has(id)){selected.add(id);$('#pex-bulk-bar').classList.add('show');$('#pex-bulk-count').textContent=selected.size+' selected';}openPanel([id]);});
+document.querySelectorAll('.row-cb').forEach(cb=>cb.onchange=()=>{const id=+cb.dataset.id;if(cb.checked){const first=selected.size===0;selected.add(id);if(first&&!(editing&&editing.isNew)){openPanel([id]);updateBulk();return;}}else selected.delete(id);updateBulk();});
+document.querySelectorAll('.row-active').forEach(t=>t.onchange=()=>{const r=rows.find(x=>x.id==t.dataset.id);r.active=t.checked;if(!r.active){r.qbDefault=false;r.qbSet=false;}markDirty();renderTable();});
+document.querySelectorAll('.row-qbd').forEach(t=>t.onchange=()=>{rows.forEach(x=>x.qbDefault=false);rows.find(x=>x.id==t.dataset.id).qbDefault=t.checked;markDirty();renderTable();});
+const all=$('#pex-select-all-checkbox');
+all.checked=list.length&&list.every(r=>selected.has(r.id)); all.indeterminate=!all.checked&&list.some(r=>selected.has(r.id));
+}
+function updateBulk(){
+if(editing){updateApplyButtons();if(!editing.isNew&&editing.named!==false)renderPanel();}
+$('#pex-bulk-bar').classList.toggle('show',selected.size>0);
+$('#pex-bulk-count').textContent=selected.size+' selected';
+renderTable();
+}
+/* ---------- Side panel ---------- */
+function blank(){return {id:Date.now(),notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',reasonCode:'',name:'',src:'vendor',icon:'Question',active:true,qbDefault:false,qbSet:false,pic:'Optional',alert:'None',instr:'',service:'Not serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}}}
+function same(list,key){const v=JSON.stringify(list[0][key]);return list.every(r=>JSON.stringify(r[key])===v)}
+function openPanel(ids,isNew=false){
+const list=isNew?[blank()]:rows.filter(r=>ids.includes(r.id));
+const draft=JSON.parse(JSON.stringify(list[0]));
+const mixed={};
+if(list.length>1)Object.keys(draft).forEach(k=>{if(!same(list,k))mixed[k]=true;});
+editing={ids:isNew?[]:ids,draft,isNew,bulk:list.length>1,mixed,list};
+initAccState(draft);
+combo={vs:{open:false,q:''},rt:{open:false,q:''}}; if(!ACTIVE_CAMS.includes(camInt))camInt=ACTIVE_CAMS[0];
+$('#pex-side-panel').classList.add('show');$('#pex-side-panel').classList.toggle('isnew',isNew);$('.work').classList.add('open');
+$('#pex-panel-title').textContent=isNew?'New exception':editing.bulk?`Edit ${list.length} exceptions`:draft.name;
+$('#pex-panel-sub').textContent=isNew?'Applies to '+$('#pex-vehicle-type-select').value+' vehicles':editing.bulk?'Changes apply to every selected exception. Fields marked Mixed keep each exception’s own value unless you change them.':(draft.src==='system'?'System exception':draft.src==='edited'?'System exception, renamed':'Vendor exception')+' · '+$('#pex-vehicle-type-select').value;
+renderPanel(); renderTable(); updateApplyButtons();
+}
+function closePanel(){editing=null;$('#pex-side-panel').classList.remove('show','isnew');$('.work').classList.remove('open');renderTable();}
+const KEY_LABEL={active:'Active',icon:'App icon',qbSet:'In the quick button set',alert:'Alert details',service:'Stop status',pic:'Picture',instr:'Photo instructions',cams:'Vehicle cameras',reasonsOn:'Ask for a reason',vs:'Vehicle subtypes',rt:'Routes',reasonCode:'Dispatch reason code',ai:'Trigger AI review',notify:'Notify residents',via:'Send through',issue:'Counts as Issue Reported',rcAction:'ReCollect follow-up'};
+function fmtVal(k,r){const v=k==='vs'?{m:r.vsMode,l:r.vs}:k==='rt'?{m:r.rtMode,l:r.rt}:r[k];
+if(k==='vs'||k==='rt')return v.m==='all'?'All':(v.m==='only'?'Only ':'All except ')+(v.l.join(', ')||'—');
+if(typeof v==='boolean')return v?'On':'Off';
+if(k==='notify')return [v.text&&'Text',v.email&&'Email'].filter(Boolean).join(' + ')||'None';
+if(k==='cams')return Object.entries(v||{}).filter(([,a])=>a.length).map(([i,a])=>i+': '+a.join(', ')).join('; ')||'None';
+if(k==='instr')return v?'“'+v+'”':'None';
+return v===undefined||v===''?'None':String(v);}
+function selMix(){
+if(!editing||editing.isNew||selected.size<2||!selected.has(editing.ids[0]))return {};
+const rs=rows.filter(r=>selected.has(r.id)), out={};
+const d=editing.draft, hide={via:!(INTEGRATIONS.recollect&&(d.notify.text||d.notify.email)),rcAction:!INTEGRATIONS.recollect,ai:!INTEGRATIONS.visionai,instr:d.pic==='None'};
+Object.keys(KEY_LABEL).filter(k=>!hide[k]).forEach(k=>{const vals=rs.map(r=>({n:r.name,v:fmtVal(k,r)}));if(new Set(vals.map(x=>x.v)).size>1)out[k]=vals;});
+return out;}
+function mx(k){
+if(editing.mixed[k])return '<span class="mixedtag">Mixed</span>';
+const m=(editing.selMix||{})[k]; if(!m)return '';
+const tip=m.map(x=>x.n+': '+x.v).join('\n').replace(/"/g,'&quot;');
+return `<span class="mixedtag sel" title="${tip}">Mixed · ${new Set(m.map(x=>x.v)).size} values</span>`;}
+function seg(id,opts,val,k){return `<div class="seg ${editing.mixed[k]?'mixed':''}" id="${id}">${opts.map(o=>`<button data-k="${k}" data-v="${o.v||o}" class="${(o.v||o)===val?'on':''}" id="${id}-${(o.v||o).toLowerCase().replace(/[^a-z]+/g,'-')}">${o.l||o}</button>`).join('')}</div>`}
+function renderPanel(){
+editing.selMix=selMix();
+const d=editing.draft, b=editing.bulk, vt=$('#pex-vehicle-type-select').value;
+const summary=(()=>{
+const v=d.vsMode==='all'?'all '+vt+' vehicles':d.vsMode==='only'?(d.vs.join(', ')||'no vehicle subtypes selected'):'all '+vt+' vehicles except '+(d.vs.join(', ')||'—');
+const r=d.rtMode==='all'?'all routes':d.rtMode==='only'?(d.rt.join(', ')||'no routes selected'):'all routes except '+(d.rt.join(', ')||'—');
+return `<strong>Shown on:</strong> ${v}, on ${r}.`;
+})();
+if(editing.isNew&&!editing.named){
+$('#pex-panel-body').innerHTML=`<div class="step1">
+<h3>Name the new exception</h3>
+<span class="stepnote">Drivers see this name in the app. You can set the photo, quick button and where it shows in the next step.</span>
+<input class="input" id="pex-new-name-input" maxlength="40" placeholder="For example: Inspector Flagged" value="${d.name}">
+<span class="stepnote">Adds to ${vt} vehicles.</span>
+<div><button class="btn btn-primary" id="pex-new-continue-button" ${d.name.trim()?'':'disabled'}>Continue</button></div>
+</div>`;
+const n=$('#pex-new-name-input'), c=$('#pex-new-continue-button');
+n.oninput=()=>{d.name=n.value;c.disabled=!n.value.trim();const cell=document.querySelector('#pex-row-new .name-cell');if(cell)cell.innerHTML='<span class="newbadge">New</span>'+(n.value||'Untitled exception');};
+n.onkeydown=e=>{if(e.key==='Enter'&&n.value.trim())c.click();};
+c.onclick=()=>{editing.named=true;$('#pex-panel-title').textContent=d.name;renderPanel();updateApplyButtons();};
+setTimeout(()=>n.focus(),0);
+return;
+}
+$('#pex-panel-body').innerHTML=`
+<div class="acc"><div class="acc-h">General<span class="ar">▼</span></div><div class="acc-b">
+<div class="field">${tag('ticket','SCP-4825')}
+<span class="lbl">Name</span>
+<input class="input" id="pex-panel-name-input" maxlength="40" value="${b?'':d.name}" ${b?'disabled placeholder="Edit names one at a time"':'placeholder="For example: Inspector Flagged"'}>
+${d.src==='edited'&&!b?`<span class="help">System name: ${d.orig}. <button class="link" id="pex-panel-reset-name-button">Reset to system name</button></span>`:''}
+${d.src==='system'&&!b?'<span class="help">Renaming a system exception tags it Vendor edited. Reports and the driver app show the new name.</span>':''}
+</div>
+<div class="field row">${tag('idea','Idea')}
+<div style="display:flex;align-items:center;gap:12px"><span class="icon-chip big" id="pex-panel-icon-preview">${editing.mixed.icon?'<span style="font-size:11px">Mixed</span>':ICONLIB[d.icon]}</span><div><div class="lbl">App icon ${mx('icon')}</div><div class="help">Drivers see this icon in the app.</div></div></div>
+<button class="btn btn-secondary btn-sm" id="pex-panel-change-icon-button">Change icon</button>
+</div>
+<div class="field row">${tag('today','Today')}<span class="lbl">Active ${mx('active')}</span>
+<label class="tg ${editing.mixed.active?'mixed':''}"><input type="checkbox" id="pex-panel-active-toggle" ${d.active?'checked':''}><span></span></label></div>
+</div></div>
+<div class="acc"><div class="acc-h">Driver app<span class="ar">▼</span></div><div class="acc-b">
+<div class="field row">${tag('today','Today · SCP-4821')}<div><div class="lbl">Default quick button ${mx('qbDefault')}</div><div class="help">One per vehicle type. Turning it on here turns it off on the current default.</div></div>
+<label class="tg"><input type="checkbox" id="pex-panel-qb-default-toggle" ${d.qbDefault?'checked':''} ${b?'disabled':''}><span></span></label></div>
+<div class="field row">${tag('ticket','SCP-4823')}<div><div class="lbl">In the quick button set ${mx('qbSet')}</div><div class="help">Drivers can switch the quick button to any exception in the set.</div></div>
+<label class="tg ${editing.mixed.qbSet?'mixed':''}"><input type="checkbox" id="pex-panel-qb-set-toggle" ${d.qbSet?'checked':''}><span></span></label></div>
+<div class="field">${tag('today','Today')}<span class="lbl">Alert details ${mx('alert')}</span>${seg('pex-panel-alert-seg',PIC,d.alert,'alert')}</div>
+<div class="field">${tag('ticket','SCP-1819 · COL-963 · COL-919')}<span class="lbl">When a driver logs this exception, the stop is ${mx('service')}</span>
+${seg('pex-panel-service-seg',SERVICE,d.service,'service')}
+<span class="help">Ask the driver: the app asks "Did you service this stop?" before the driver moves on.</span></div>
+</div></div>
+<div class="acc"><div class="acc-h">Photo<span class="ar">▼</span></div><div class="acc-b">
+<div class="field">${tag('today','Today')}<span class="lbl">Picture ${mx('pic')}</span>${seg('pex-panel-picture-seg',PIC,d.pic,'pic')}</div>
+${d.pic!=='None'?`<div class="field">${tag('idea','Idea · Paulo')}<span class="lbl">Photo instructions ${mx('instr')}</span>
+<textarea class="input" id="pex-panel-photo-instructions-input" maxlength="200" placeholder="For example: Include the house number and all four corners of the bin.">${editing.mixed.instr?'':d.instr}</textarea>
+<div style="display:flex;justify-content:space-between"><span class="help">Drivers see this on the camera screen when they take the photo on the tablet.</span><span class="counter" id="pex-panel-photo-instructions-counter">${(d.instr||'').length} / 200</span></div></div>`:''}
+<div class="field">${tag('col','COL-852 · later')}<span class="lbl">Vehicle cameras to capture automatically ${mx('cams')}</span>
+<div class="tabs" id="pex-panel-camera-tabs">${ACTIVE_CAMS.map(k=>{const n=(d.cams[k]||[]).length;return `<button data-camtab="${k}" class="${k===camInt?'on':''}" id="pex-panel-camera-tab-${k.toLowerCase()}">${k}<span class="badge ${n?'':'zero'}">${n}</span></button>`}).join('')}</div>
+<div class="camopts" id="pex-panel-cameras">${CAM_INTEGRATIONS[camInt].map(c=>{const on=(d.cams[camInt]||[]).includes(c);return `<label class="camopt ${on?'on':''}" id="pex-camera-option-${camInt.toLowerCase()}-${c.toLowerCase().replace(/[^a-z]+/g,'-')}"><input type="checkbox" class="cb" data-cam="${c}" ${on?'checked':''}>${c}</label>`}).join('')}</div>
+<div class="camsumbox" id="pex-panel-camera-summary"><div class="grp-h" style="margin:0">Captures when a driver logs this exception</div>
+${ACTIVE_CAMS.map(k=>`<div class="camsumrow"><span class="iname">${k}</span><div>${(d.cams[k]||[]).length?d.cams[k].map(c=>`<span class="camchip">${c}</span>`).join(''):'<span class="camnone">No cameras</span>'}</div></div>`).join('')}</div>
+<span class="help">Photo instructions don't apply to camera captures.</span></div>
+</div></div>
+<div class="acc"><div class="acc-h">Reasons<span class="ar">▼</span></div><div class="acc-b">
+<div class="field row">${tag('today','Today')}<div class="lbl">Ask the driver to select a reason for this exception ${mx('reasonsOn')}</div>
+<label class="tg ${editing.mixed.reasonsOn?'mixed':''}"><input type="checkbox" id="pex-panel-reasons-toggle" ${d.reasonsOn?'checked':''}><span></span></label></div>
+${d.reasonsOn&&!b?`
+<div class="field">${tag('col','COL-1062 · COL-985')}<span class="lbl">Reasons drivers can pick <span class="help" style="font-weight:300">(${d.reasons.filter(r=>r.on).length} of ${d.reasons.length} shown)</span></span>
+<div class="sel-list" style="max-height:260px" id="pex-panel-reasons-list">
+${d.reasons.map((r,i)=>r.sys?`<label class="sel-row" style="cursor:pointer"><input type="checkbox" class="cb" data-ron="${i}" id="pex-panel-reason-show-${i}" ${r.on?'checked':''}><span class="n" style="${r.on?'':'color:var(--muted)'}">${r.n}</span><span class="g">${r.uk?'System · UK, off by default':'System'}</span></label>`
+:`<div class="sel-row"><input type="checkbox" class="cb" data-ron="${i}" ${r.on?'checked':''}><input class="input" style="height:30px;flex:1" value="${r.n}" placeholder="Reason name" data-ri="${i}" id="pex-panel-reason-input-${i}"><span class="src vendor">${r.req?'Requested · COL-985':'Custom'}</span><button class="x" data-rdel="${i}" id="pex-panel-reason-delete-${i}">✕</button></div>`).join('')}
+</div>
+<button class="link" id="pex-panel-add-reason-button" style="align-self:flex-start">+ Add a reason ${tag('idea','Idea')}</button></div>
+<div class="field">${tag('today','Today')}<span class="lbl">Default reason</span>
+<select class="input" id="pex-panel-default-reason-select"><option value="">None</option>${d.reasons.filter(r=>r.on&&r.n).map(r=>`<option ${r.n===d.defReason?'selected':''}>${r.n}</option>`).join('')}</select></div>`:''}
+${b?'<span class="help">Edit reasons one exception at a time.</span>':''}
+</div></div>
+<div class="acc"><div class="acc-h">Where drivers see it<span class="ar">▼</span></div><div class="acc-b">
+<div class="field">${tag('idea','Idea · COL-1070')}<span class="lbl">Vehicle subtypes (${vt}) ${mx('vs')}</span>
+${seg('pex-panel-vsub-mode-seg',[{v:'all',l:'All'},{v:'except',l:'All except…'},{v:'only',l:'Only…'}],d.vsMode,'vsMode')}
+${d.vsMode!=='all'?comboHTML('vs',d):''}</div>
+<div class="field">${tag('col','COL · Jimmy, KCMO')}<span class="lbl">Routes ${mx('rt')}</span>
+${seg('pex-panel-route-mode-seg',[{v:'all',l:'All'},{v:'except',l:'All except…'},{v:'only',l:'Only…'}],d.rtMode,'rtMode')}
+${d.rtMode!=='all'?comboHTML('rt',d):''}
+</div>
+</div></div>
+<div class="acc"><div class="acc-h">Follow-up and notifications<span class="ar">▼</span></div><div class="acc-b">
+<div class="field">${tag('today','Today · Exception Management Tool')}<span class="lbl">Dispatch reason code ${mx('reasonCode')}</span>
+<select class="input" id="pex-panel-reason-code-select"><option value="">None</option>${REASON_CODES.map(c=>`<option ${c===d.reasonCode?'selected':''}>${c}</option>`).join('')}</select>
+</div>
+${INTEGRATIONS.visionai?`<div class="field row">${tag('idea','Idea · Vision AI')}<div><div class="lbl">Trigger AI review <span class="intg">Vision AI</span> ${mx('ai')}</div><div class="help">Sends the exception photo to Vision AI to check for contaminants.</div></div>
+<label class="tg ${editing.mixed.ai?'mixed':''}"><input type="checkbox" id="pex-panel-ai-review-toggle" ${d.ai?'checked':''}><span></span></label></div>`:''}
+<div class="field">${tag('col','COL-846')}<span class="lbl">Notify residents ${mx('notify')}</span>
+<div class="notify-row">
+<label class="camopt ${d.notify.text?'on':''}" id="pex-panel-notify-text-option"><input type="checkbox" class="cb" id="pex-panel-notify-text" ${d.notify.text?'checked':''}>Text message</label>
+<label class="camopt ${d.notify.email?'on':''}" id="pex-panel-notify-email-option"><input type="checkbox" class="cb" id="pex-panel-notify-email" ${d.notify.email?'checked':''}>Email</label>
+</div>
+${INTEGRATIONS.recollect&&(d.notify.text||d.notify.email)?`<span class="lbl" style="margin-top:4px">Send through ${mx('via')}</span>${seg('pex-panel-notify-via-seg',['SmartCity','ReCollect'],d.via,'via')}`:''}
+<span class="help">Residents enrolled in notifications get the message when a driver logs this exception.</span></div>
+<div class="field row">${tag('col','COL-854')}<div><div class="lbl">Counts as Issue Reported ${mx('issue')}</div><div class="help">Shows the stop as Issue Reported on the Route Tracker and route details.</div></div>
+<label class="tg ${editing.mixed.issue?'mixed':''}"><input type="checkbox" id="pex-panel-issue-toggle" ${d.issue?'checked':''}><span></span></label></div>
+</div></div>
+${INTEGRATIONS.recollect?`<div class="acc"><div class="acc-h">ReCollect<span class="intg">Integration active</span><span class="ar">▼</span></div><div class="acc-b">
+<div class="field">${tag('col','COL-963 · SCP-4837')}<span class="lbl">When a driver logs this exception, ReCollect ${mx('rcAction')}</span>
+<select class="input" id="pex-panel-recollect-action-select">${RC_ACTIONS.map(a=>`<option ${a===d.rcAction?'selected':''}>${a}</option>`).join('')}</select>
+<span class="help">Updates the resident's service request in ReCollect.</span></div>
+</div></div>`:''}
+${INTEGRATIONS.billing?`<div class="acc"><div class="acc-h">Billing<span class="intg">Billing module on</span><span class="ar">▼</span></div><div class="acc-b">
+<div class="help">${tag('today','Today')} Create additional charge, Rate code, Accounting code and Charge amount, unchanged from today. The section shows only when the billing module and exception charges are on.</div>
+</div></div>`:''}
+`;
+bindPanel();
+const es=$('#pex-panel-edit-selection-button'); if(es)es.onclick=()=>openPanel([...selected]);
+}
+function bindPanel(){
+const d=editing.draft, clear=k=>{delete editing.mixed[k]};
+const nm=Object.keys(editing.selMix||{}).length;
+if(selected.size>1&&selected.has(editing.ids[0]))$('#pex-panel-body').insertAdjacentHTML('afterbegin',`<div class="selnote" id="pex-panel-selection-note"><strong>${selected.size} exceptions selected.</strong> You're seeing ${d.name}'s settings. ${nm?`${nm} setting${nm===1?' differs':'s differ'} across the selection and ${nm===1?'is':'are'} marked Mixed.`:'All settings match across the selection.'}</div>`);
+document.querySelectorAll('.acc').forEach(a=>{const h=a.querySelector('.acc-h'),t=h.firstChild.textContent.trim();if(accClosed.has(t))a.classList.add('closed');
+if(customized(t,d)&&!editing.isNew)h.querySelector('.ar').insertAdjacentHTML('beforebegin','<span class="custom-dot" title="Changed from the default">Customized</span>');});
+document.querySelectorAll('.acc-h').forEach(h=>h.onclick=()=>{const a=h.parentElement,t=h.firstChild.textContent.trim();a.classList.toggle('closed');
+if(a.classList.contains('closed'))accClosed.add(t);else{accClosed.delete(t);const pb=$('#pex-panel-body');pb.scrollTo({top:a.offsetTop,behavior:'smooth'});}});
+const n=$('#pex-panel-name-input'); if(n)n.oninput=()=>{d.name=n.value;};
+const rn=$('#pex-panel-reset-name-button'); if(rn)rn.onclick=()=>{d.name=d.orig;d.src='system';renderPanel();};
+const ci2=$('#pex-panel-change-icon-button'); if(ci2)ci2.onclick=openIconModal;
+const tg=(id,k)=>{const el=$(id);if(el)el.onchange=()=>{d[k]=el.checked;clear(k);if(k==='reasonsOn'||k==='active')renderPanel();};};
+tg('#pex-panel-active-toggle','active');tg('#pex-panel-qb-default-toggle','qbDefault');tg('#pex-panel-qb-set-toggle','qbSet');
+tg('#pex-panel-reasons-toggle','reasonsOn');
+['text','email'].forEach(k=>{const el=$('#pex-panel-notify-'+k);if(el)el.onchange=()=>{d.notify={...d.notify,[k]:el.checked};clear('notify');renderPanel();};});
+const ra=$('#pex-panel-recollect-action-select'); if(ra)ra.onchange=()=>{d.rcAction=ra.value;clear('rcAction');};tg('#pex-panel-ai-review-toggle','ai');tg('#pex-panel-issue-toggle','issue');tg('#pex-panel-sms-toggle','sms');
+document.querySelectorAll('.seg button').forEach(bn=>bn.onclick=()=>{const k=bn.dataset.k;d[k]=bn.dataset.v;clear(k);
+if(k==='vsMode'){clear('vs');if(d.vsMode==='all')d.vs=[];} if(k==='rtMode'){clear('rt');if(d.rtMode==='all')d.rt=[];} renderPanel();});
+const ins=$('#pex-panel-photo-instructions-input');
+if(ins)ins.oninput=()=>{d.instr=ins.value;clear('instr');const c=$('#pex-panel-photo-instructions-counter');c.textContent=ins.value.length+' / 200';c.classList.toggle('over',ins.value.length>=200);};
+document.querySelectorAll('[data-camtab]').forEach(t=>t.onclick=()=>{camInt=t.dataset.camtab;renderPanel();});
+document.querySelectorAll('[data-cam]').forEach(c=>c.onchange=()=>{const v=c.dataset.cam,cur=d.cams[camInt]||[];d.cams={...d.cams,[camInt]:cur.includes(v)?cur.filter(x=>x!==v):[...cur,v]};clear('cams');renderPanel();});
+bindCombo('vs');bindCombo('rt');
+document.querySelectorAll('[data-ri]').forEach(i=>i.oninput=()=>{d.reasons[+i.dataset.ri].n=i.value;});
+document.querySelectorAll('[data-ron]').forEach(c=>c.onchange=()=>{d.reasons[+c.dataset.ron].on=c.checked;renderPanel();});
+document.querySelectorAll('[data-rdel]').forEach(bn=>bn.onclick=()=>{d.reasons.splice(+bn.dataset.rdel,1);renderPanel();});
+const ar=$('#pex-panel-add-reason-button'); if(ar)ar.onclick=()=>{d.reasons.push({n:'',sys:false,on:true});renderPanel();const l=$('#pex-panel-reasons-list');if(l)l.scrollTop=l.scrollHeight;};
+const rc=$('#pex-panel-reason-code-select'); if(rc)rc.onchange=()=>{d.reasonCode=rc.value;clear('reasonCode');};
+const dr=$('#pex-panel-default-reason-select'); if(dr)dr.onchange=()=>{d.defReason=dr.value;};
+}
+function comboOpts(kind){
+const vt=$('#pex-vehicle-type-select').value;
+return kind==='vs'?VSUB[vt].map(v=>({v,g:''})):ROUTES.flatMap(g=>g.r.map(v=>({v,g:g.g})));
+}
+function comboHTML(kind,d){
+const sel=d[kind], excl=d[kind+'Mode']==='except', noun=kind==='vs'?'vehicle subtypes':'routes';
+const verb=excl?'excluded':'selected';
+const groups=kind==='rt'?Object.fromEntries(ROUTES.flatMap(g=>g.r.map(r=>[r,g.g]))):{};
+return `<div class="combo" id="pex-panel-${kind}-combo">
+<div class="combo-in"><span>🔍</span><input id="pex-panel-${kind}-search" placeholder="Search ${noun}${kind==='rt'?', route groups or route types':''}" value="${combo[kind].q}" autocomplete="off"><span class="cnt" id="pex-panel-${kind}-count">${sel.length} ${verb}</span></div>
+<div class="combo-list" id="pex-panel-${kind}-list" style="display:${combo[kind].open?'block':'none'}"></div>
+</div>
+${sel.length?`<div class="sel-list" id="pex-panel-${kind}-selected">${sel.map(v=>`<div class="sel-row ${excl?'excl':''}"><span class="n">${v}</span>${groups[v]?`<span class="g">${groups[v]}</span>`:''}<button class="x" data-unsel="${kind}|${v}" id="pex-panel-${kind}-remove-${v.toLowerCase().replace(/[^a-z0-9]+/g,'-')}">✕</button></div>`).join('')}</div>`:`<span class="help">${excl?'Pick the '+noun+' that should not see this exception.':'Pick the '+noun+' that should see this exception.'}</span>`}`;
+}
+function renderComboList(kind){
+const el=$('#pex-panel-'+kind+'-list'); if(!el)return;
+const d=editing.draft, q=combo[kind].q.trim().toLowerCase(), sel=d[kind];
+const opts=comboOpts(kind).filter(o=>!q||o.v.toLowerCase().includes(q)||o.g.toLowerCase().includes(q));
+if(!opts.length&&!(kind==='rt'&&USER_GROUPS.some(g=>g.g.toLowerCase().includes(q)))){el.innerHTML='<div class="combo-empty">No matches</div>';return;}
+let html='',last=null;
+if(kind==='rt'){
+const ug=USER_GROUPS.filter(g=>!q||g.g.toLowerCase().includes(q)||g.r.some(r=>r.toLowerCase().includes(q)));
+if(ug.length){
+html+=`<div class="combo-sec">Route groups</div>`;
+ug.forEach(g=>{const all=g.r.every(v=>sel.includes(v));const some=!all&&g.r.some(v=>sel.includes(v));
+html+=`<div class="combo-opt" data-ugrp="${g.g}" id="pex-panel-rt-group-${g.g.toLowerCase().replace(/[^a-z]+/g,'-')}"><input type="checkbox" class="cb" ${all?'checked':''} ${some?'data-some="1"':''}>${g.g}<span class="combo-meta">${g.r.length} routes</span></div>`;});
+html+=`<div class="combo-sec">Route types</div>`;
+}
+}
+opts.forEach(o=>{
+if(o.g&&o.g!==last){last=o.g;const gv=opts.filter(x=>x.g===o.g).map(x=>x.v);const all=gv.every(v=>sel.includes(v));
+html+=`<div class="combo-grp" data-cgrp="${o.g}"><input type="checkbox" class="cb" ${all?'checked':''}>${o.g} (${gv.length})</div>`;}
+html+=`<div class="combo-opt" data-copt="${o.v}"><input type="checkbox" class="cb" ${sel.includes(o.v)?'checked':''}>${o.v}</div>`;
+});
+if(kind==='rt'&&!opts.length){}
+el.innerHTML=html;
+el.querySelectorAll('[data-some]').forEach(c=>c.indeterminate=true);
+el.querySelectorAll('[data-ugrp]').forEach(r=>r.onmousedown=e=>{e.preventDefault();const gv=USER_GROUPS.find(x=>x.g===r.dataset.ugrp).r;const all=gv.every(v=>d[kind].includes(v));d[kind]=all?d[kind].filter(v=>!gv.includes(v)):[...new Set([...d[kind],...gv])];delete editing.mixed[kind];refreshCombo(kind);});
+el.querySelectorAll('[data-copt]').forEach(r=>r.onmousedown=e=>{e.preventDefault();const v=r.dataset.copt;d[kind]=sel.includes(v)?sel.filter(x=>x!==v):[...sel,v];delete editing.mixed[kind];refreshCombo(kind);});
+el.querySelectorAll('[data-cgrp]').forEach(r=>r.onmousedown=e=>{e.preventDefault();const gv=opts.filter(x=>x.g===r.dataset.cgrp).map(x=>x.v);const all=gv.every(v=>d[kind].includes(v));d[kind]=all?d[kind].filter(v=>!gv.includes(v)):[...new Set([...d[kind],...gv])];delete editing.mixed[kind];refreshCombo(kind);});
+}
+function refreshCombo(kind){const inp=$('#pex-panel-'+kind+'-search');const pos=inp?inp.selectionStart:0;renderPanel();const n=$('#pex-panel-'+kind+'-search');if(n){n.focus();n.setSelectionRange(pos,pos);}}
+function bindCombo(kind){
+const inp=$('#pex-panel-'+kind+'-search'); if(!inp)return;
+const list=$('#pex-panel-'+kind+'-list');
+inp.onfocus=()=>{combo[kind].open=true;list.style.display='block';renderComboList(kind);list.scrollIntoView({block:'nearest'});};
+inp.oninput=()=>{combo[kind].q=inp.value;renderComboList(kind);};
+inp.onblur=()=>{combo[kind].open=false;list.style.display='none';};
+if(combo[kind].open)renderComboList(kind);
+document.querySelectorAll('[data-unsel^="'+kind+'|"]').forEach(b=>b.onclick=()=>{const v=b.dataset.unsel.split('|')[1];editing.draft[kind]=editing.draft[kind].filter(x=>x!==v);delete editing.mixed[kind];renderPanel();});
+}
+let iconPick=null;
+function openIconModal(){iconPick=editing.mixed.icon?null:editing.draft.icon;$('#pex-icon-modal-search').value='';renderIconModal();$('#pex-icon-modal').classList.add('show');$('#pex-icon-modal-search').focus();}
+function iconBtn(k){return `<button data-pick="${k}" class="${k===iconPick?'on':''}" id="pex-icon-option-${k.toLowerCase().replace(/[^a-z]+/g,'-')}" title="${k}">${ICONLIB[k]}<span>${k}</span></button>`}
+function renderIconModal(){
+const q=$('#pex-icon-modal-search').value.trim().toLowerCase(), all=Object.keys(ICONLIB);
+const body=$('#pex-icon-modal-body');
+if(q){const m=all.filter(k=>k.toLowerCase().includes(q));body.innerHTML=`<div class="grp-h">${m.length} results</div><div class="iconlib">${m.map(iconBtn).join('')}</div>`;}
+else body.innerHTML=`<div class="grp-h">Most used</div><div class="iconlib">${MOST_USED.map(iconBtn).join('')}</div><div class="grp-h">All icons (${all.length})</div><div class="iconlib">${all.filter(k=>!MOST_USED.includes(k)).map(iconBtn).join('')}</div>`;
+body.querySelectorAll('[data-pick]').forEach(b=>{b.onclick=()=>{iconPick=b.dataset.pick;renderIconModal();};b.ondblclick=()=>{iconPick=b.dataset.pick;useIcon();};});
+}
+function useIcon(){if(iconPick){editing.draft.icon=iconPick;delete editing.mixed.icon;}$('#pex-icon-modal').classList.remove('show');renderPanel();}
+function targets(){return new Set(selected);}
+function updateApplyButtons(){
+const b=$('#pex-panel-apply-all-button'), a=$('#pex-panel-apply-button'); if(!editing)return;
+const n=targets().size, show=!editing.isNew&&n>1&&selected.has(editing.ids[0]);
+b.style.display=show?'':'none'; b.textContent=`Apply to all ${n} selected`;
+a.className='btn '+(show?'btn-secondary':'btn-primary');
+a.textContent=editing.isNew?'Add exception':'Apply';
+a.style.display=editing.isNew&&!editing.named?'none':'';
+}
+const PER_EXCEPTION=['id','name','orig','src','reasons','defReason','qbDefault'];
+function applyToAll(confirmed){
+const d=editing.draft, orig=rows.find(r=>r.id===editing.ids[0]);
+const changed=Object.keys(d).filter(k=>!PER_EXCEPTION.includes(k)&&JSON.stringify(d[k])!==JSON.stringify(orig[k]));
+const t=targets();
+if(!confirmed){
+const keyOf=k=>k==='vsMode'?'vs':k==='rtMode'?'rt':k;
+const mix=editing.selMix||{}, cons=[...new Set(changed.map(keyOf))].filter(k=>mix[k]);
+if(cons.length){
+$('#pex-consolidate-body').innerHTML=`<p>You're making ${cons.length===1?'this setting':'these settings'} the same on all ${t.size} exceptions. They have different values today:</p>
+<ul class="consol">${cons.map(k=>`<li><strong>${KEY_LABEL[k]}</strong> → ${fmtVal(k,d)}<div class="from">${mix[k].map(x=>x.n+': '+x.v).join(' · ')}</div></li>`).join('')}</ul>
+${changed.length>cons.length?`<p class="help">${changed.length-cons.length} other change${changed.length-cons.length===1?'':'s'} also apply.</p>`:''}`;
+$('#pex-consolidate-modal').classList.add('show'); return;
+}
+}
+$('#pex-consolidate-modal').classList.remove('show');
+applyPanel(true);
+rows.forEach(r=>{ if(t.has(r.id)&&r.id!==orig.id){ changed.forEach(k=>r[k]=JSON.parse(JSON.stringify(d[k]))); if(!r.active){r.qbDefault=false;r.qbSet=false;} } });
+toast(`Applied ${changed.length} change${changed.length===1?'':'s'} to ${t.size} exceptions`);
+renderTable();
+}
+function toast(m){const t=$('#pex-toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200);}
+function applyPanel(){
+const d=editing.draft;
+if(editing.isNew){
+if(!d.name.trim()){alert('Enter a name for the exception.');return;}
+if(d.qbDefault)rows.forEach(r=>r.qbDefault=false);
+rows.unshift(d); toast(`${d.name} added`);
+} else if(editing.bulk){
+const keys=Object.keys(d).filter(k=>!editing.mixed[k]&&!['id','name','orig','src','reasons','defReason','qbDefault'].includes(k));
+rows.forEach(r=>{ if(editing.ids.includes(r.id)){ keys.forEach(k=>{ r[k]=JSON.parse(JSON.stringify(d[k])); }); if(!r.active){r.qbDefault=false;r.qbSet=false;} } });
+} else {
+const i=rows.findIndex(r=>r.id===editing.ids[0]);
+if(d.qbDefault)rows.forEach(r=>r.qbDefault=false);
+if(d.src==='system'&&d.name!==rows[i].name){d.orig=rows[i].name;d.src='edited';}
+if(!d.active){d.qbDefault=false;d.qbSet=false;}
+rows[i]=d;
+}
+markDirty(); closePanel();
+}
+/* ---------- Save with quick button check ---------- */
+function qbLoss(){
+const vt=$('#pex-vehicle-type-select').value, def=rows.find(r=>r.qbDefault&&r.active);
+if(!def)return null;
+const lostSubs=VSUB[vt].filter(s=>!appliesTo(def,s,null));
+const lostRoutes=ALLROUTES.filter(rt=>!appliesTo(def,null,rt));
+if(!lostSubs.length&&!lostRoutes.length)return null;
+const order=rows.filter(r=>r.active);
+const fallback=(sub,rt)=>{const f=order.find(r=>r!==def&&appliesTo(r,sub,rt));return f?f.name:'no quick button'};
+return {def,lostSubs,lostRoutes,fallback};
+}
+function save(){
+const l=qbLoss();
+if(l){
+$('#pex-qb-modal-body').innerHTML=`<p><strong>${l.def.name}</strong> is the default quick button for ${$('#pex-vehicle-type-select').value}, but it no longer shows for some drivers:</p>
+<ul>${l.lostSubs.map(s=>`<li>${s} vehicles: quick button becomes <strong>${l.fallback(s,null)}</strong></li>`).join('')}
+${l.lostRoutes.map(r=>`<li>Route ${r}: quick button becomes <strong>${l.fallback(null,r)}</strong></li>`).join('')}</ul>
+<p class="help">The app uses the next exception in your list order that applies to that driver.</p>`;
+$('#pex-quick-button-modal').classList.add('show'); return;
+}
+doSave();
+}
+function doSave(){saved=JSON.parse(JSON.stringify(rows));dirty=false;$('#pex-dirty-note').textContent='No unsaved changes';
+$('#pex-quick-button-modal').classList.remove('show');toast('Pickup exceptions saved');}
+/* ---------- Wiring ---------- */
+$('#pex-review-mode-toggle').onchange=e=>document.body.classList.toggle('review',e.target.checked);
+$('#pex-vehicle-type-select').onchange=()=>{fillFilters();closePanel();};
+['#pex-vehicle-subtype-filter','#pex-route-filter','#pex-source-filter'].forEach(s=>$(s).onchange=()=>{updatePreview();renderTable();});
+function updatePreview(){const v=$('#pex-vehicle-subtype-filter').value,r=$('#pex-route-filter').value,on=!!(v||r);
+$('#pex-preview-bar').classList.toggle('show',on);
+if(on)$('#pex-preview-text').innerHTML=`Showing what a driver sees${v?` in a <strong>${v}</strong> vehicle`:''}${r?` on route <strong>${r}</strong>`:''}.`;}
+$('#pex-preview-clear-button').onclick=()=>{$('#pex-vehicle-subtype-filter').value='';$('#pex-route-filter').value='';updatePreview();renderTable();};
+$('#pex-search-input').oninput=renderTable;
+$('#pex-add-exception-button').onclick=()=>openPanel([],true);
+$('#pex-panel-close-button').onclick=closePanel; $('#pex-panel-cancel-button').onclick=closePanel;
+$('#pex-panel-apply-button').onclick=()=>applyPanel();
+$('#pex-panel-apply-all-button').onclick=()=>applyToAll(false);
+$('#pex-consolidate-back-button').onclick=()=>$('#pex-consolidate-modal').classList.remove('show');
+$('#pex-consolidate-confirm-button').onclick=()=>applyToAll(true);
+$('#pex-bulk-clear-button').onclick=()=>{selected.clear();updateBulk();};
+$('#pex-select-all-checkbox').onchange=e=>{document.querySelectorAll('.row-cb').forEach(cb=>{e.target.checked?selected.add(+cb.dataset.id):selected.delete(+cb.dataset.id)});updateBulk();};
+$('#pex-save-button').onclick=save;
+$('#pex-mock-recollect-toggle').onchange=e=>{INTEGRATIONS.recollect=e.target.checked;if(editing)renderPanel();};
+$('#pex-mock-billing-toggle').onchange=e=>{INTEGRATIONS.billing=e.target.checked;if(editing)renderPanel();};
+$('#pex-mock-visionai-toggle').onchange=e=>{INTEGRATIONS.visionai=e.target.checked;if(editing)renderPanel();};
+$('#pex-how-it-works-button').onclick=()=>$('#pex-how-page').classList.add('show');
+$('#pex-how-back-button').onclick=()=>$('#pex-how-page').classList.remove('show');
+$('#pex-modal-close-button').onclick=()=>{closePanel();$('#pex-modal-shell').classList.add('hidden');};
+$('#pex-open-modal-button').onclick=()=>$('#pex-modal-shell').classList.remove('hidden');
+$('#pex-return-defaults-button').onclick=()=>{rows=JSON.parse(JSON.stringify(saved));markDirty();closePanel();};
+$('#pex-qb-modal-back-button').onclick=()=>$('#pex-quick-button-modal').classList.remove('show');
+$('#pex-qb-modal-confirm-button').onclick=doSave;
+$('#pex-icon-modal-search').oninput=renderIconModal;
+$('#pex-icon-modal-close-button').onclick=$('#pex-icon-modal-cancel-button').onclick=()=>$('#pex-icon-modal').classList.remove('show');
+$('#pex-icon-modal-select-button').onclick=useIcon;
+fillFilters(); renderTable();
+</script>
+</body>
+</html>
