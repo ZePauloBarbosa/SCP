@@ -40,12 +40,29 @@ v15 2026-11-20 With several exceptions ticked, settings that differ across them 
 Apply to all asks for confirmation before making mixed settings the same. Icon can be applied to all.
 v16 2026-11-20 Ticking a checkbox while an exception is open (and nothing else ticked) ticks the open exception too.
 v17 2026-11-20 First tick opens the ticked row in the panel and leaves the previously open exception unticked.
+v18 2026-12-01 Changes from the 30 Nov reviews (Ryan, Heather, Jared). Phase 1 is the default view; a mock switch shows
+phase 2, 3 and TBD items with phase tags. System exceptions can't be renamed or re-iconed; any exception can be hidden,
+none deleted; "Vendor edited" removed, "Vendor" now "Custom". Alert details renamed Exception details. Photo rebuilt:
+vehicle cameras first (named camera list, automatic capture, driver review toggle) when a camera integration is on,
+then Tablet picture. Stop setting explains Completed / Issue Reported; Counts as Issue Reported removed. Trigger AI
+review and the Vision AI switch removed. Reasons: default is a radio, new Reason required toggle; show/hide and custom
+reasons move to phase 2. Notify residents renamed Notify customer (phase 3). Dispatch reason code phase 3. Quick
+button set phase 3. Vehicle subtype limits phase 2, routes phase 3, previews hidden in phase 1. ReCollect TBD.
+Multi-select shows only the sections that can be applied to all. Vehicle type switch asks before discarding changes.
+Rows can be dragged to reorder. How it works rewritten.
+v19 2026-12-01 Driver review has three choices: Off, Add cameras only, Add or remove cameras. Hidden exceptions always list
+at the bottom. Each row has a Hide / Unhide button, so hiding doesn't need the side panel. Billing tagged "Today · no change".
+v20 2026-12-01 Loads with ReCollect, Billing and later phases off so developers see phase 1 first. Billing relabelled
+Legacy: the exception charge columns come from the 2024 Billing Module (Premier, Stripe, QuickBooks), not the
+current Elements Billing Service; flagged as a clean-up candidate.
+v21 2026-12-01 No vendor has the 2024 Billing Module (Paulo). Legacy billing removed from the mock and its switch;
+How it works says to remove the code in a clean-up ticket.
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickup Exceptions — Configuration (v17 mock)</title>
+<title>Pickup Exceptions — Configuration (v21 mock)</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
 :root{
@@ -91,7 +108,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .btn{height:36px;border-radius:5px;font-size:14px;font-weight:500;padding:0 30px;cursor:pointer;border:1px solid var(--navy)}
 .btn-primary{background:var(--navy);color:#fff}
 .btn-secondary{background:transparent;color:var(--navy)}
-.btn-sm{height:30px;padding:0 14px;font-size:13px}
+.btn-sm{height:30px;padding:0 14px;font-size:13px;white-space:nowrap}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .link{background:none;border:none;color:var(--blue);font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
 /* Bulk bar */
@@ -278,6 +295,26 @@ body.review .rt{display:inline-block}
 .rt.ticket{background:#E5F0F7;color:var(--blue)}
 .rt.col{background:#FFF3DC;color:#946200}
 .rt.idea{background:#F1E8FB;color:#6B3FA0}
+.ph{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:3px;white-space:nowrap;margin-left:6px;vertical-align:middle}
+.ph.p2{background:#E5F0F7;color:var(--blue)}
+.ph.p3{background:#FFF3DC;color:#946200}
+.ph.tbd{background:#E9EBEF;color:#5A6273}
+.later{border-left:3px solid #D9D9E1;padding-left:10px}
+.src.hidden-tag{background:#E9EBEF;color:#5A6273}
+tbody tr.ishidden td.name-cell,tbody tr.ishidden td.dim{opacity:.45}
+tbody tr.dragover{box-shadow:inset 0 2px 0 var(--navy)}
+.drag[draggable="true"]{cursor:grab}
+.subhead{font-size:13px;font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.camcheck{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}
+.bulknote{margin:12px 20px 0;font-size:12px;color:var(--muted)}
+.radio{appearance:none;width:15px;height:15px;border:1px solid var(--check-border);border-radius:50%;cursor:pointer;vertical-align:middle;position:relative;flex-shrink:0}
+.radio:checked{border-color:var(--navy)}
+.radio:checked::after{content:'';position:absolute;left:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--navy)}
+body:not(.later) .later-only,body:not(.later) .later-col{display:none!important}
+.rowhide{display:inline-flex;align-items:center;gap:4px;background:none;border:1px solid transparent;border-radius:5px;color:var(--muted);font-size:12px;padding:4px 8px;cursor:pointer}
+.rowhide:hover{border-color:var(--border);color:var(--navy);background:#fff}
+.rowhide svg{width:16px;height:16px}
+.showhidden{display:flex;align-items:center;gap:8px;font-size:13px;height:34px}
 body.review .field{padding-top:16px}
 .field .rt{position:absolute;right:0;top:0}
 /* Page footer */
@@ -321,9 +358,10 @@ body.review .field{padding-top:16px}
 </label>
 <details class="mockmenu" id="pex-mock-integrations-menu"><summary>Mock: integrations ▾</summary>
 <div class="mockpop"><span class="help">Mock only. Turn integrations on or off to see what the panel shows for each customer.</span>
-<label><input type="checkbox" class="cb" id="pex-mock-recollect-toggle" checked> ReCollect</label>
-<label><input type="checkbox" class="cb" id="pex-mock-billing-toggle" checked> Billing module</label>
-<label><input type="checkbox" class="cb" id="pex-mock-visionai-toggle" checked> Vision AI</label></div></details>
+<label><input type="checkbox" class="cb" id="pex-mock-cameras-toggle" checked> Camera integration (Samsara, Motive)</label>
+<label><input type="checkbox" class="cb" id="pex-mock-recollect-toggle"> ReCollect</label>
+<span class="help" style="border-top:1px solid var(--border);padding-top:8px">Mock only. Show settings planned for later phases, each with its phase tag.</span>
+<label><input type="checkbox" class="cb" id="pex-mock-later-toggle"> Show phase 2, 3 and TBD</label></div></details>
 <button class="howlink" id="pex-how-it-works-button">How it works</button>
 <button class="xbtn" style="margin-left:0" id="pex-modal-close-button" aria-label="Close">✕</button>
 </div>
@@ -331,14 +369,16 @@ body.review .field{padding-top:16px}
 <div class="filters">
 <div class="fgroup"><span class="flabel">Vehicle type</span>
 <select class="fctl" id="pex-vehicle-type-select"><option>Residential</option><option>Front Load</option><option>Roll Off</option><option>Delivery / Utility</option><option>Snow Plow</option></select></div>
-<div class="fgroup"><span class="flabel">Preview: vehicle subtype <span class="rt idea">Idea</span></span>
+<div class="fgroup later-only"><span class="flabel">Preview: vehicle subtype <span class="ph p2">Phase 2</span></span>
 <select class="fctl" id="pex-vehicle-subtype-filter"></select></div>
-<div class="fgroup"><span class="flabel">Preview: route <span class="rt col">COL · KCMO</span></span>
+<div class="fgroup later-only"><span class="flabel">Preview: route <span class="ph p3">Phase 3</span></span>
 <select class="fctl" id="pex-route-filter"></select></div>
 <div class="fgroup"><span class="flabel">Source <span class="rt ticket">SCP-4825</span></span>
-<select class="fctl" id="pex-source-filter"><option value="">All sources</option><option value="system">System</option><option value="vendor">Vendor</option><option value="edited">Vendor edited</option></select></div>
+<select class="fctl" id="pex-source-filter"><option value="">All sources</option><option value="system">System</option><option value="vendor">Custom</option></select></div>
 <div class="fgroup"><span class="flabel">&nbsp;</span>
 <input class="fctl search" id="pex-search-input" placeholder="🔍 Search exceptions"></div>
+<div class="fgroup"><span class="flabel">&nbsp;</span>
+<label class="showhidden"><input type="checkbox" class="cb" id="pex-show-hidden-checkbox"> Show hidden <span id="pex-hidden-count" class="help"></span></label></div>
 <div class="spacer"></div>
 <button class="btn btn-primary" id="pex-add-exception-button">+ Add exception</button>
 </div>
@@ -359,8 +399,8 @@ body.review .field{padding-top:16px}
 <th class="c wide" style="width:70px">Active</th>
 <th class="c wide" style="width:80px">Default<br>quick button</th>
 <th class="wide" style="width:110px">Picture</th>
-<th class="wide" style="width:260px">Shown on</th>
-<th class="wide" style="width:24px"></th>
+<th class="wide later-col" style="width:260px">Shown on</th>
+<th class="wide c" style="width:86px"></th>
 </tr></thead>
 <tbody id="pex-rows"></tbody>
 </table>
@@ -413,118 +453,140 @@ body.review .field{padding-top:16px}
 </div>
 </div>
 </div>
+<div class="overlay" id="pex-discard-modal">
+<div class="modal">
+<div class="mhead">Discard unsaved changes?</div>
+<div class="mbody"><p>You have changes for <strong id="pex-discard-from"></strong> vehicles that aren't saved. Switching to <strong id="pex-discard-to"></strong> discards them.</p></div>
+<div class="mfoot"><button class="btn btn-secondary" id="pex-discard-stay-button">Stay</button><button class="btn btn-primary" id="pex-discard-confirm-button">Discard and switch</button></div>
+</div>
+</div>
 <div class="howpage" id="pex-how-page">
 <div class="howtop"><strong>Pickup Exceptions — how it works</strong><span style="flex:1"></span><button id="pex-how-back-button">← Back to the mock</button></div>
 <div class="howwrap">
 <h1>Pickup Exceptions configuration</h1>
-<p class="meta">Mock v9 · 20 November 2026 · Functional reference only. All visuals must match the existing SmartCity Portal look and feel.</p>
+<p class="meta">Mock v21 · 1 December 2026 · Functional reference only. All visuals must match the existing SmartCity Portal look and feel.</p>
+
+<h2>Phases</h2>
+<p>The mock opens on phase 1 with ReCollect off, which is what a developer building phase 1 should look at. Turn them on, and <strong>Show phase 2, 3 and TBD</strong>, in the mock integrations menu to see the rest, each with its tag. Priorities were set with Ryan and Heather on 30 Nov and reviewed with Jared the same day. Several phase 1 items can be separate tickets.</p>
+<ul>
+<li><strong>Phase 1:</strong> add custom exceptions, name, app icon, Active, hide, Exception details, the stop setting, Tablet picture and photo instructions, vehicle cameras (automatic capture and driver review), reasons as they work today plus Reason required.</li>
+<li><strong>Phase 2:</strong> custom reasons and choosing which reasons drivers see, vehicle subtype limits.</li>
+<li><strong>Phase 3:</strong> quick button set, route limits, Notify customer, Dispatch reason code (and retiring the Exception Management Tool page, as a separate ticket).</li>
+<li><strong>TBD:</strong> ReCollect follow-up, pending what ReCollect can accept (Grant).</li>
+<li><strong>Remove:</strong> the legacy exception charge settings (see below).</li>
+<li><strong>Removed:</strong> Trigger AI review. Vision AI takes its own pictures at customer locations without any driver action.</li>
+</ul>
+
 <h2>Where it lives</h2>
 <ul>
-<li>It stays a modal opened from <strong>Application Settings › Company Configuration › Pickup Exceptions</strong>, as today. The modal is wider so the side panel fits.</li>
-<li>With no exception open, the modal shows the full table. With one open, the list keeps the icon and name, and the side panel takes half the modal.</li>
-<li>The vehicle type stays the first choice. Every setting is still saved per vendor and vehicle type.</li>
+<li>It stays a modal opened from <strong>Application Settings › Company Configuration › Pickup Exceptions</strong>, as today, made wider so the side panel fits.</li>
+<li>With no exception open, the modal shows the full table. With one open, the list keeps the icon and name and the side panel takes half the modal.</li>
+<li>Vehicle type stays the first choice, and settings are still saved per vendor and vehicle type. Phase 1 filters: vehicle type, source and search.</li>
+<li>Switching vehicle type with unsaved changes asks <strong>Discard unsaved changes?</strong> before switching.</li>
+<li>Rows reorder by dragging the handle, as today. List order sets the order drivers see.</li>
 </ul>
+
+<h2>System and custom exceptions</h2>
+<ul>
+<li><strong>System</strong> exceptions are the ones SmartCity ships. Admins can't rename them or change their icon. They can still change every other setting, as today.</li>
+<li><strong>Custom</strong> exceptions are the ones the admin adds. The admin sets the name and icon.</li>
+<li>Any exception can be <strong>hidden</strong>, from the row's <strong>Hide</strong> button or from the side panel. Nothing can be deleted, because exceptions drivers have already logged point to it. A hidden exception drops off this list and the driver app and keeps its name on past records. <strong>Show hidden</strong> lists them at the bottom of the table, after every visible exception, each with an <strong>Unhide</strong> button.</li>
+<li>Every place that lists pickup exceptions reads the vendor's list: the driver app, the public API, reports, the Customer Notifications dropdown, and the Issues Reported pages.</li>
+</ul>
+
 <h2>Selecting and editing</h2>
 <ul>
 <li>With nothing ticked, clicking a row opens that exception. Browsing never ticks anything.</li>
-<li>The first tick opens that row in the panel. Any exception that was open before stays unticked.</li>
-<li>Once one row is ticked, clicking any other row ticks it and opens it. A row click never unticks a row; only the checkbox does.</li>
-<li>The panel footer shows <strong>Apply</strong> (this exception only) and, when two or more rows are ticked, <strong>Apply to all N selected</strong>. N counts only ticked rows.</li>
-<li>With two or more ticked, the panel shows the open exception's settings. A yellow note says how many settings differ across the selection, and each one carries a <strong>Mixed · N values</strong> tag. Hovering the tag lists every exception's value.</li>
-<li>Apply to all copies only the settings changed in that session, icon included. It never copies the name, reasons or default quick button, which belong to one exception.</li>
-<li>If a changed setting is Mixed, Apply to all first asks <strong>Make these settings the same?</strong> and lists each one with its current values and the new value.</li>
-<li>The bar above the table shows the count and <strong>Clear selection</strong>. There are no separate Activate or Deactivate buttons.</li>
+<li>The first tick opens that row in the panel. Once one row is ticked, clicking any other row ticks it and opens it. Only the checkbox unticks.</li>
+<li>With two or more ticked, the panel shows only the settings that can be applied to all: Active, App icon, Exception details, the stop setting, Tablet picture and Vehicle cameras. Everything else is edited one exception at a time. (Which sections qualify is Paulo's call to confirm.)</li>
+<li>Settings that differ across the selection carry a <strong>Mixed · N values</strong> tag. <strong>Apply to all N selected</strong> copies only the settings changed in that session, and asks <strong>Make these settings the same?</strong> first when a changed setting is Mixed.</li>
+<li>App icon applied to all skips system exceptions, which keep their icon.</li>
 </ul>
+
 <h2>Opening an exception</h2>
 <ul>
-<li>The panel opens <strong>General</strong> plus only the sections where this exception differs from the defaults. Those sections carry a <strong>Customized</strong> tag. Everything at its default stays collapsed.</li>
-<li>Expanding a section scrolls the panel so that section sits at the top, so the admin always lands on what they opened.</li>
-<li>Collapsed or expanded sections reset each time a different exception opens.</li>
-<li>Defaults used: Driver app (no quick button, Alert details None, stop Not serviced), Photo (Optional, no instructions, no cameras), Reasons (off), Where drivers see it (All and All), Follow-up (no reason code, no AI review, no notifications, counts as Issue Reported), ReCollect (no follow-up). Billing always starts collapsed.</li>
+<li>The panel opens <strong>General</strong> plus the sections that differ from the defaults, tagged <strong>Customized</strong>. Expanding a section scrolls it to the top.</li>
+<li>Defaults: no quick button, Exception details None, stop Not serviced, Tablet picture Optional, no vehicle cameras, reasons off.</li>
 </ul>
+
 <h2>Adding an exception</h2>
 <ul>
-<li><strong>+ Add exception</strong> adds a green <strong>New</strong> row at the top of the list and outlines the panel in green.</li>
-<li>Step 1 asks only for the name. <strong>Continue</strong> stays disabled until there is a name; Enter also continues.</li>
-<li>Step 2 shows every section. The footer button reads <strong>Add exception</strong>. The new exception lands at the top of the list.</li>
+<li><strong>+ Add exception</strong> adds a green <strong>New</strong> row at the top and outlines the panel in green.</li>
+<li>Step 1 asks for the name. Step 2 shows the settings and the button reads <strong>Add exception</strong>.</li>
 <li>Customer requests that only add or rename an exception (COL-868, COL-989, COL-1068) become something the admin does here.</li>
 </ul>
-<h2>Previewing what a driver sees</h2>
+
+<h2>Driver app</h2>
 <ul>
-<li>The <strong>Preview: vehicle subtype</strong> and <strong>Preview: route</strong> filters answer one question: which exceptions does a driver in this vehicle, on this route, get? A blue bar states the preview and offers <strong>Show all exceptions</strong>.</li>
-<li>An exception stays in the list when its vehicle subtype and route settings both include the chosen values. The main use is support: "why can't my driver see Blocked?"</li>
+<li><strong>Default quick button</strong> (live, SCP-4821): one per vehicle type. Having none is allowed; the app then uses the next exception in list order.</li>
+<li><strong>Exception details</strong> (renamed from Alert details): None, Optional or Required notes from the driver. The app calls the same field a note today; pick one name for both.</li>
+<li><strong>When a driver logs this exception, the stop is</strong>: Not serviced, Serviced or Ask the driver (SCP-1819, COL-919). Serviced logs the stop as Completed; Not serviced logs it as Issue Reported; Ask the driver logs whichever the driver answers. This replaces the separate Counts as Issue Reported idea (COL-854): customers who want an exception counted as an issue set it to Not serviced. Needs app work.</li>
+<li><strong>Quick button set</strong> (SCP-4823, phase 3): exceptions a driver can switch the quick button to. On hold until customers show they need it.</li>
 </ul>
-<h2>Integrations</h2>
-<ul>
-<li>ReCollect, Billing and Vision AI settings show only for customers that have those integrations. The mock's integrations menu turns each one on or off for review.</li>
-</ul>
-<h2>Table columns</h2>
-<ul>
-<li>Icon, Exception (with Vendor or Vendor edited tag), Active, Default quick button, Picture, Shown on.</li>
-<li>Picture shows a text-box icon when the exception has photo instructions; hovering shows them.</li>
-<li>Shown on lists the first vehicle subtype or route and a <strong>+N</strong> tag for the rest; hovering the tag lists them.</li>
-</ul>
-<h2>Quick button</h2>
-<ul>
-<li><strong>Default quick button</strong> (live, SCP-4821): the exception logged when a driver taps the quick button. One per vehicle type.</li>
-<li><strong>Quick button set</strong> (SCP-4823): exceptions a driver can switch the quick button to. Set in the panel only.</li>
-<li>Having no default quick button is allowed. The app then uses the next exception in list order that applies to the driver.</li>
-<li>If a vehicle subtype or route limit hides the default quick button from some drivers, Save shows a modal naming each affected group and the fallback it gets.</li>
-</ul>
+
 <h2>Photo</h2>
 <ul>
-<li>Picture stays None, Optional or Required.</li>
-<li><strong>Photo instructions</strong>: up to 200 characters, shown only when Picture is Optional or Required. The driver sees them on the tablet camera screen. They don't apply to vehicle camera captures.</li>
-<li><strong>Vehicle cameras</strong> (COL-852): one tab per camera integration. Only integrations that are active for the customer show. Each integration provides its own camera list, up to 6 cameras. The summary lists the selected cameras for every integration.</li>
+<li><strong>Vehicle cameras</strong> shows first, and only when the customer has a camera integration. Without one, the section shows only Tablet picture.</li>
+<li><strong>Capture from vehicle cameras automatically</strong>: when a driver logs the exception, SmartCity pulls pictures from the cameras ticked here. Each capture is 3 pictures, 5 seconds apart (before, at and after), from each ticked camera. Photos only, no video.</li>
+<li>The camera list is the customer's own named camera list (for example Forward, Left side, Hopper), not a list per vendor. Each vehicle's camera setup matches the vendor's camera slots to those names, with a default per vendor that the admin can apply to every vehicle and override per vehicle. That setup lives in camera settings and on the vehicle, not here.</li>
+<li>A truck that lacks a ticked camera skips it. The portal shows the pictures that were taken.</li>
+<li><strong>Driver review</strong> has three choices. <strong>Off</strong>: the app captures and the driver moves on. <strong>Add cameras only</strong>: the app shows the truck's cameras with these ticked; the driver can add cameras but can't untick the ones set here. <strong>Add or remove cameras</strong>: the driver can add cameras and untick any of these.</li>
+<li><strong>Tablet picture</strong>: None, Optional or Required, as today. It works alongside automatic capture.</li>
+<li><strong>Photo instructions</strong>: up to 200 characters, shown on the tablet camera screen. They apply to tablet pictures only, and show only when Tablet picture is Optional or Required.</li>
 </ul>
-<h2>Where drivers see it</h2>
+
+<h2>Reasons</h2>
 <ul>
-<li>Vehicle subtypes and routes each have <strong>All</strong>, <strong>All except…</strong> and <strong>Only…</strong>. New exceptions start at All.</li>
-<li>All except is the usual case: take one route out. Only is for an exception that belongs to a few routes.</li>
-<li>The picker is a searchable dropdown. For routes it lists the customer's <strong>route groups</strong> first (for example Wednesday routes or Christmas week), then <strong>route types</strong>, then the routes. Ticking a group or type ticks its routes.</li>
-<li>Picked items show in a list under the picker, each with a remove button. Excluded items show struck through.</li>
-<li>A driver sees the exception only when it applies to both their vehicle subtype and their route. Under All or All except, new routes and new vehicle subtypes get the exception automatically.</li>
-<li>Route limits came from Jimmy at KCMO (Routeware Summit 2026).</li>
+<li>Renamed from Exception subtypes, so the screen never says plain "subtypes" next to vehicle subtypes.</li>
+<li>Phase 1 keeps today's behaviour: turn reasons on or off and pick the default. The default is a radio button in the list.</li>
+<li><strong>Reason required</strong>: on, the driver must pick a reason before saving. Off, the driver can skip it.</li>
+<li>Phase 2: choose which system reasons drivers see, and add custom reasons (COL-1062, COL-985). The UK asks for this most.</li>
 </ul>
-<h2>Follow-up and notifications</h2>
+
+<h2>Where drivers see it (phase 2 and 3)</h2>
 <ul>
-<li><strong>Dispatch reason code</strong> (today "Default reason code"): the code dispatch gets when the exception is logged. This setting lives on the separate Exception Management Tool page today.</li>
-<li><strong>Trigger AI review</strong>: shows only when the customer has Vision AI. Sends the exception photo to Vision AI to check for contaminants.</li>
-<li><strong>Notify residents</strong>: text, email, or both, for every customer (COL-846).</li>
-<li>When the customer has ReCollect, a <strong>Send through</strong> choice appears: SmartCity or ReCollect.</li>
-<li><strong>Counts as Issue Reported</strong> (COL-854): whether the stop shows as Issue Reported on the Route Tracker and route details.</li>
+<li>Vehicle subtypes (phase 2) and routes (phase 3) each have <strong>All</strong>, <strong>All except…</strong> and <strong>Only…</strong>.</li>
+<li>The route picker lists route groups, then route types, then routes.</li>
+<li>The preview filters ("what does a driver on this route see?") arrive with these settings.</li>
 </ul>
-<h2>ReCollect (only when the integration is active)</h2>
+
+<h2>Follow-up (phase 3)</h2>
 <ul>
-<li>One choice for what ReCollect does when the exception is logged: no follow-up, schedule a return pickup the next day, schedule a return pickup on the next service day, ask the resident to reschedule, or close the request.</li>
-<li>Related: SCP-4837 (ReCollect exception to service request configuration) and COL-963.</li>
+<li><strong>Dispatch reason code</strong>: the code a job created from this exception gets. It lives on the Exception Management Tool page today. Moving it here and retiring that page are two separate tickets.</li>
+<li><strong>Notify customer</strong> (COL-846): text, email or both. Customer Notifications already sends by issue type and reason at vendor and service-contract level, so this may duplicate it; confirm before building.</li>
+<li>With ReCollect on, <strong>Send through</strong> picks SmartCity or ReCollect.</li>
 </ul>
-<h2>Other settings</h2>
+
+<h2>ReCollect (TBD) and legacy billing (remove)</h2>
 <ul>
-<li><strong>App icon</strong>: chosen from a fixed library in a picker modal, with the 20 most used first and search. No uploads; the development team recommended against custom images.</li>
-<li><strong>Reasons</strong>: today called Exception subtypes (Enable subtype, Default subtype). Renamed so the screen never says plain "subtypes" next to vehicle subtypes. Example: Contaminated / Unacceptable → Tire.</li>
-<li>System reasons are predefined. Admins choose which ones drivers see and the default. Adding custom reasons is an idea to confirm (COL-1062, COL-985).</li>
-<li><strong>When a driver logs this exception, the stop is</strong>: Not serviced, Serviced or Ask the driver (SCP-1819, COL-963, COL-919).</li>
-<li><strong>Billing</strong>: unchanged from today; shows only when the billing module and exception charges are on.</li>
+<li>ReCollect follow-up options are a draft until we know what ReCollect can accept. The work order number travels with the exception into any job, so the history can go back to ReCollect.</li>
+<li>Today's modal has exception charge columns (Create additional charge, Rate code, Accounting code, Charge amount in <code>ExceptionConfigurationModalTableRow.tsx</code>), shown only when the billing module and exception charges are on.</li>
+<li>They came from the 2024 Billing Module work (Premier, with Stripe and QuickBooks; business analysis page "[Billing Module] Business analysis and questions", which decided to keep the two charge columns on this page). The current billing integration, Elements Billing Service, has no exception charges in its PRDs or its SmartCity integration page.</li>
+<li>No vendor has the 2024 Billing Module (Paulo, 1 Dec 2026). The redesigned panel has no Billing section. A separate clean-up ticket removes the columns, the Save check that requires Rate code and Accounting code, and the related API fields.</li>
 </ul>
-<h2>Decisions</h2>
+
+<h2>App icon</h2>
 <ul>
-<li>Camera lists come from each camera integration, or from that integration's own setup screen. This page only picks from them; there is no way to add a camera here.</li>
-<li>Route groups come from another part of SmartCity, and every customer can create them. This page only picks from them.</li>
-<li>The Exception Management Tool page retires; the dispatch reason code moves here.</li>
+<li>Chosen from a fixed library of SVG icons in a picker modal, with the 20 most used first and search. No uploads.</li>
+<li>Today's hand-made icons are mapped to library icons. Any icon a driver sees change goes into the release notes well ahead.</li>
 </ul>
+
 <h2>App work (SmartCity App)</h2>
 <ul>
-<li>Show the exception's photo instructions on the tablet camera screen.</li>
-<li>When the default quick button doesn't apply to the driver, use the next exception in list order.</li>
-<li>Show the driver only the exceptions that apply to their vehicle subtype and route, unless the API already sends a filtered list (see open questions).</li>
+<li>Stop setting: Serviced, Not serviced, Ask the driver.</li>
+<li>Vehicle cameras: the review screen for Add cameras only and Add or remove cameras; otherwise capture and move on. Send the exception's location so the portal can show where it was logged.</li>
+<li>Photo instructions on the tablet camera screen. Reason required.</li>
+<li>Read the vendor's exception list and hide hidden exceptions.</li>
 </ul>
+
 <h2>Open questions</h2>
 <div class="open"><ul>
-<li>Jared: can vehicle subtype and route limits sit on top of the current per-vehicle-type settings without changing how they're saved?</li>
-<li>Jared: effort to move the dispatch reason code here and carry existing codes over.</li>
-<li>Reasons: keep the predefined list only, or let admins add their own?</li>
-<li>Exception list per driver: does the API send the app only the exceptions that apply to the driver's vehicle subtype and route (no app change), or does the app filter the full list? Jared and the mobile team.</li>
+<li>Paulo: which sections can be applied to all selected? The mock uses Active, App icon, Exception details, the stop setting, Tablet picture and Vehicle cameras.</li>
+<li>Paulo: Reason required on or off by default for exceptions that have reasons today?</li>
+<li>Paulo: icon library source and the full mapping from today's icons.</li>
+<li>Jared: does the API send the app only the driver's exceptions, or does the app filter the list (phase 2 and 3)?</li>
+<li>Jared: are the UK reason lists (SCP-3941) turned on for UK customers anywhere else?</li>
+<li>Grant: what ReCollect can accept after an exception.</li>
 </ul></div>
 </div>
 </div>
@@ -549,6 +611,9 @@ ruler:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 tree:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l6 9h-4l4 6H6l4-6H6zM12 18v3"/></svg>',
 wire:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8c4 4 14 4 18 0M5 6v14M19 6v14"/></svg>'
 };
+const CAM_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/></svg>';
+const EYE_OFF_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/></svg>';
+const EYE_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/></svg>';
 const INSTR_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg>';
 /* ---------- Icon library: base glyphs x badges (stand-in for the real design set) ---------- */
 const BASE={
@@ -569,9 +634,10 @@ const RC_ACTIONS=['No follow-up','Schedule a return pickup the next day','Schedu
 const REASON_CODES=['Audit','Clean-Up','Courtesy','Extra','Group Community','Half Empty','Illegal Dumping','Improper Set Out','Late Set Out','Miscellaneous','Missed Collection','No Set Out','Non-Scheduled','Return Trip','Seasonal Account','Service Charge','Special Event Account','Stray Can','Temp Pick-up'];
 const MOST_USED=['Bin – blocked','Car','Biohazard','Overflow','Bin – warning','Furniture','Pin','Tree','Bin','Cart','Tire','Wires','Flag','Ruler','Gate','Dog','Liquid','Box','Cone','Question'];
 /* ---------- Data ---------- */
-const CAM_INTEGRATIONS={'Samsara':['Forward-facing','Driver-facing','Left side','Right side'],'Motive':['Forward-facing','Driver-facing','Left side','Right side','Rear','Hopper'],'Howen':['Front','Left','Right','Rear','Hopper','Cab']};
-const ACTIVE_CAMS=['Samsara','Motive','Howen'];
-let INTEGRATIONS={recollect:true,billing:true,visionai:true};
+/* The customer's named camera list (managed in camera settings; each vehicle maps vendor slots to these names) */
+const NAMED_CAMS=['Forward','Driver','Left side','Right side','Rear','Hopper'];
+let INTEGRATIONS={recollect:false,billing:false,cameras:true};
+let LATER=false;
 const VSUB={'Residential':['Rear Load','Automated Side Load','Semi-Automated','Rear Load – Split Body','ASL – Split Body','Rear Load – Add-on Tipper','Cart Delivery','Grapple'],'Front Load':['Standard','Add-on: Compactor'],'Roll Off':['Hook Lift','Cable'],'Delivery / Utility':['Pickup Truck','Box Truck'],'Snow Plow':['Light Plow','Heavy Plow']};
 const DAYS=['MON','TUE','WED','THU','FRI'];
 const ROUTES=[
@@ -611,19 +677,26 @@ const CONTAM_UK=['Household Waste','Cardboard','Garden Waste','Animal Waste','Na
 rows.forEach(r=>{r.reasons=(r.id===3?CONTAM_REASONS:r.reasons).map(n=>({n,sys:r.src!=='vendor'&&!r.requested,on:!r.ukOnly,uk:!!r.ukOnly,req:!!r.requested}));
 if(r.id===3)CONTAM_UK.forEach(n=>r.reasons.push({n,sys:true,on:false,uk:true}));});
 rows.find(r=>r.id===3).defReason='Do Not Bag Recyclables (no garbage)';
+/* v18: normalise to the 30 Nov model */
+const CAM_MAP={'Forward-facing':'Forward','Driver-facing':'Driver','Left side':'Left side','Right side':'Right side','Rear':'Rear','Hopper':'Hopper'};
+rows.forEach(r=>{const c=[...new Set(Object.values(r.cams||{}).flat().map(x=>CAM_MAP[x]||x))];r.cams=c;r.autoCap=c.length>0;r.camReview='off';r.hidden=false;r.reasonReq=false;delete r.issue;delete r.ai;
+if(r.src==='edited'){r.name=r.orig;r.src='system';delete r.orig;}});
+rows.find(r=>r.id===3).reasonReq=true;
+rows.find(r=>r.id===2).camReview='add';rows.find(r=>r.id===8).camReview='edit';
+Object.assign(rows.find(r=>r.id===11),{hidden:true,active:false});
+rows.forEach(r=>{if(r.reasonsOn&&!r.reasons.some(x=>x.sys))r.reasonsOn=false;});
 let saved=JSON.parse(JSON.stringify(rows));
 let selected=new Set();
 let editing=null; // {ids:[], draft:{}, isNew:bool}
 let dirty=false;
-let camInt='Samsara';
 let combo={vs:{open:false,q:''},rt:{open:false,q:''}};
 let accClosed=new Set();
 const SECTION_DEFAULTS={
 'Driver app':d=>!d.qbDefault&&!d.qbSet&&d.alert==='None'&&d.service==='Not serviced',
-'Photo':d=>d.pic==='Optional'&&!d.instr&&!Object.values(d.cams||{}).some(a=>a.length),
+'Photo':d=>d.pic==='Optional'&&!d.instr&&!d.autoCap,
 'Reasons':d=>!d.reasonsOn,
 'Where drivers see it':d=>d.vsMode==='all'&&d.rtMode==='all',
-'Follow-up and notifications':d=>!d.reasonCode&&!d.ai&&!d.notify.text&&!d.notify.email&&d.issue!==false,
+'Follow-up and notifications':d=>!d.reasonCode&&!d.notify.text&&!d.notify.email,
 'ReCollect':d=>!d.rcAction||d.rcAction==='No follow-up',
 'Billing':d=>true};
 function customized(t,d){return SECTION_DEFAULTS[t]?!SECTION_DEFAULTS[t](d):false;}
@@ -644,6 +717,7 @@ if(vsub){ if(r.vsMode==='only'&&!r.vs.includes(vsub))return false; if(r.vsMode==
 if(route){ if(r.rtMode==='only'&&!r.rt.includes(route))return false; if(r.rtMode==='except'&&r.rt.includes(route))return false; }
 return true;
 }
+function setHidden(r,h){r.hidden=h;if(h){r.active=false;r.qbDefault=false;r.qbSet=false;selected.delete(r.id);}else r.active=true;}
 function markDirty(){dirty=true;$('#pex-dirty-note').textContent='Unsaved changes';}
 function tag(kind,txt){return `<span class="rt ${kind}">${txt}</span>`}
 /* ---------- Filters ---------- */
@@ -654,26 +728,42 @@ $('#pex-route-filter').innerHTML='<option value="">All routes</option>'+ROUTES.m
 }
 /* ---------- Table ---------- */
 function renderTable(){
-const vsub=$('#pex-vehicle-subtype-filter').value, route=$('#pex-route-filter').value,
-src=$('#pex-source-filter').value, q=$('#pex-search-input').value.toLowerCase();
-const list=rows.filter(r=>appliesTo(r,vsub,route)&&(!src||r.src===src)&&(!q||r.name.toLowerCase().includes(q)));
+const vsub=LATER?$('#pex-vehicle-subtype-filter').value:'', route=LATER?$('#pex-route-filter').value:'',
+src=$('#pex-source-filter').value, q=$('#pex-search-input').value.toLowerCase(), showHidden=$('#pex-show-hidden-checkbox').checked;
+const nh=rows.filter(r=>r.hidden).length; $('#pex-hidden-count').textContent=nh?'('+nh+')':'';
+const match=rows.filter(r=>(showHidden||!r.hidden)&&appliesTo(r,vsub,route)&&(!src||r.src===src)&&(!q||r.name.toLowerCase().includes(q)));
+const list=[...match.filter(r=>!r.hidden),...match.filter(r=>r.hidden)]; /* hidden always at the bottom */
 const newRow=editing&&editing.isNew?`<tr class="newrow open" id="pex-row-new"><td></td><td class="wide"></td><td><span class="icon-chip">${ICONLIB[editing.draft.icon]}</span></td><td class="name-cell"><span class="newbadge">New</span>${editing.draft.name||'Untitled exception'}</td><td class="wide" colspan="5"></td></tr>`:'';
+const picCell=r=>{const cams=INTEGRATIONS.cameras&&r.autoCap&&r.cams.length;const parts=[];
+if(cams)parts.push(`<span class="instr-ic" style="margin:0 2px 0 0" id="pex-row-cameras-icon-${r.id}" title="Vehicle cameras: ${r.cams.join(', ')}">${CAM_IC}</span>${r.cams.length}`);
+parts.push((cams?'Tablet ':'')+r.pic);
+return parts.join(' · ')+(r.instr&&r.pic!=='None'?` <span class="instr-ic" id="pex-row-instructions-icon-${r.id}" title="Photo instructions: ${r.instr.replace(/"/g,'&quot;')}">${INSTR_IC}</span>`:'');};
 $('#pex-rows').innerHTML=newRow+list.map(r=>`
-<tr data-id="${r.id}" id="pex-row-${r.id}" class="${r.active?'':'inactive'} ${editing&&editing.ids.includes(r.id)?'open':''}">
+<tr data-id="${r.id}" id="pex-row-${r.id}" class="${r.active?'':'inactive'} ${r.hidden?'ishidden':''} ${editing&&editing.ids.includes(r.id)?'open':''}">
 <td onclick="event.stopPropagation()"><input type="checkbox" class="cb row-cb" id="pex-row-select-${r.id}" data-id="${r.id}" ${selected.has(r.id)?'checked':''}></td>
-<td class="drag wide">⠿</td>
+<td class="drag wide" draggable="true" data-drag="${r.id}" id="pex-row-drag-${r.id}" title="Drag to reorder" onclick="event.stopPropagation()">⠿</td>
 <td class="dim"><span class="icon-chip">${ICONLIB[r.icon]}</span></td>
-<td class="name-cell">${r.name}${r.src==='vendor'?'<span class="src vendor">Vendor</span>':''}${r.src==='edited'?'<span class="src edited">Vendor edited</span><span class="orig">System name: '+r.orig+'</span>':''}</td>
-<td class="c wide" onclick="event.stopPropagation()"><label class="tg"><input type="checkbox" class="row-active" data-id="${r.id}" id="pex-row-active-${r.id}" ${r.active?'checked':''}><span></span></label></td>
-<td class="c wide" onclick="event.stopPropagation()"><label class="tg"><input type="checkbox" class="row-qbd" data-id="${r.id}" id="pex-row-qb-default-${r.id}" ${r.qbDefault?'checked':''} ${r.active?'':'disabled'}><span></span></label></td>
-<td class="dim wide" style="white-space:nowrap">${r.pic}${r.instr&&r.pic!=='None'?` <span class="instr-ic" id="pex-row-instructions-icon-${r.id}" title="Photo instructions: ${r.instr.replace(/"/g,'&quot;')}">${INSTR_IC}</span>`:''}</td>
-<td class="dim wide"><span class="scope ${scopeText(r)==='All'?'':'limited'}">${scopeText(r)}</span></td>
-<td class="chev wide">›</td>
+<td class="name-cell">${r.name}${r.src==='vendor'?'<span class="src vendor">Custom</span>':''}${r.hidden?'<span class="src hidden-tag">Hidden</span>':''}</td>
+<td class="c wide" onclick="event.stopPropagation()"><label class="tg"><input type="checkbox" class="row-active" data-id="${r.id}" id="pex-row-active-${r.id}" ${r.active?'checked':''} ${r.hidden?'disabled':''}><span></span></label></td>
+<td class="c wide" onclick="event.stopPropagation()"><label class="tg"><input type="checkbox" class="row-qbd" data-id="${r.id}" id="pex-row-qb-default-${r.id}" ${r.qbDefault?'checked':''} ${r.active&&!r.hidden?'':'disabled'}><span></span></label></td>
+<td class="dim wide" style="white-space:nowrap">${picCell(r)}</td>
+<td class="dim wide later-col"><span class="scope ${scopeText(r)==='All'?'':'limited'}">${scopeText(r)}</span></td>
+<td class="wide c" onclick="event.stopPropagation()"><button class="rowhide" data-hide="${r.id}" id="pex-row-hide-${r.id}" title="${r.hidden?'Unhide':'Hide from this list and the driver app'}">${r.hidden?EYE_IC:EYE_OFF_IC}<span>${r.hidden?'Unhide':'Hide'}</span></button></td>
 </tr>`).join('') || `<tr><td colspan="10" style="text-align:center;color:var(--muted);height:80px">No exceptions match these filters.</td></tr>`;
 document.querySelectorAll('#pex-rows tr[data-id]').forEach(tr=>tr.onclick=()=>{const id=+tr.dataset.id;if(selected.size>0&&!selected.has(id)){selected.add(id);$('#pex-bulk-bar').classList.add('show');$('#pex-bulk-count').textContent=selected.size+' selected';}openPanel([id]);});
 document.querySelectorAll('.row-cb').forEach(cb=>cb.onchange=()=>{const id=+cb.dataset.id;if(cb.checked){const first=selected.size===0;selected.add(id);if(first&&!(editing&&editing.isNew)){openPanel([id]);updateBulk();return;}}else selected.delete(id);updateBulk();});
+document.querySelectorAll('[data-hide]').forEach(bn=>bn.onclick=()=>{const r=rows.find(x=>x.id==bn.dataset.hide);setHidden(r,!r.hidden);markDirty();renderTable();
+toast(r.hidden?`${r.name} hidden${$('#pex-show-hidden-checkbox').checked?'':'. Tick Show hidden to bring it back.'}`:`${r.name} unhidden`);});
 document.querySelectorAll('.row-active').forEach(t=>t.onchange=()=>{const r=rows.find(x=>x.id==t.dataset.id);r.active=t.checked;if(!r.active){r.qbDefault=false;r.qbSet=false;}markDirty();renderTable();});
 document.querySelectorAll('.row-qbd').forEach(t=>t.onchange=()=>{rows.forEach(x=>x.qbDefault=false);rows.find(x=>x.id==t.dataset.id).qbDefault=t.checked;markDirty();renderTable();});
+/* drag to reorder (list order = order drivers see) */
+let dragId=null;
+document.querySelectorAll('[data-drag]').forEach(h=>{h.ondragstart=e=>{dragId=+h.dataset.drag;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(dragId));};});
+document.querySelectorAll('#pex-rows tr[data-id]').forEach(tr=>{
+tr.ondragover=e=>{if(dragId===null)return;e.preventDefault();tr.classList.add('dragover');};
+tr.ondragleave=()=>tr.classList.remove('dragover');
+tr.ondrop=e=>{e.preventDefault();tr.classList.remove('dragover');const to=+tr.dataset.id;if(dragId===null||dragId===to)return;
+const from=rows.findIndex(r=>r.id===dragId);const moved=rows.splice(from,1)[0];rows.splice(rows.findIndex(r=>r.id===to),0,moved);dragId=null;markDirty();renderTable();};});
 const all=$('#pex-select-all-checkbox');
 all.checked=list.length&&list.every(r=>selected.has(r.id)); all.indeterminate=!all.checked&&list.some(r=>selected.has(r.id));
 }
@@ -684,7 +774,9 @@ $('#pex-bulk-count').textContent=selected.size+' selected';
 renderTable();
 }
 /* ---------- Side panel ---------- */
-function blank(){return {id:Date.now(),notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',reasonCode:'',name:'',src:'vendor',icon:'Question',active:true,qbDefault:false,qbSet:false,pic:'Optional',alert:'None',instr:'',service:'Not serviced',reasonsOn:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],issue:true,notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',cams:{}}}
+function blank(){return {id:Date.now(),notify:{text:false,email:false},via:'SmartCity',rcAction:'No follow-up',reasonCode:'',name:'',src:'vendor',icon:'Question',active:true,hidden:false,qbDefault:false,qbSet:false,pic:'Optional',alert:'None',instr:'',service:'Not serviced',reasonsOn:false,reasonReq:false,reasons:[],defReason:'',vsMode:'all',vs:[],rtMode:'all',rt:[],cams:[],autoCap:false,camReview:'off'}}
+const BULK_KEYS=['active','icon','alert','service','pic','autoCap','cams','camReview'];
+function multi(){return !!editing&&!editing.isNew&&selected.size>1&&selected.has(editing.ids[0]);}
 function same(list,key){const v=JSON.stringify(list[0][key]);return list.every(r=>JSON.stringify(r[key])===v)}
 function openPanel(ids,isNew=false){
 const list=isNew?[blank()]:rows.filter(r=>ids.includes(r.id));
@@ -693,26 +785,27 @@ const mixed={};
 if(list.length>1)Object.keys(draft).forEach(k=>{if(!same(list,k))mixed[k]=true;});
 editing={ids:isNew?[]:ids,draft,isNew,bulk:list.length>1,mixed,list};
 initAccState(draft);
-combo={vs:{open:false,q:''},rt:{open:false,q:''}}; if(!ACTIVE_CAMS.includes(camInt))camInt=ACTIVE_CAMS[0];
+combo={vs:{open:false,q:''},rt:{open:false,q:''}};
 $('#pex-side-panel').classList.add('show');$('#pex-side-panel').classList.toggle('isnew',isNew);$('.work').classList.add('open');
 $('#pex-panel-title').textContent=isNew?'New exception':editing.bulk?`Edit ${list.length} exceptions`:draft.name;
-$('#pex-panel-sub').textContent=isNew?'Applies to '+$('#pex-vehicle-type-select').value+' vehicles':editing.bulk?'Changes apply to every selected exception. Fields marked Mixed keep each exception’s own value unless you change them.':(draft.src==='system'?'System exception':draft.src==='edited'?'System exception, renamed':'Vendor exception')+' · '+$('#pex-vehicle-type-select').value;
+$('#pex-panel-sub').textContent=isNew?'Applies to '+$('#pex-vehicle-type-select').value+' vehicles':editing.bulk?'Changes apply to every selected exception. Fields marked Mixed keep each exception’s own value unless you change them.':(draft.src==='system'?'System exception':'Custom exception')+(draft.hidden?' · Hidden':'')+' · '+$('#pex-vehicle-type-select').value;
 renderPanel(); renderTable(); updateApplyButtons();
 }
 function closePanel(){editing=null;$('#pex-side-panel').classList.remove('show','isnew');$('.work').classList.remove('open');renderTable();}
-const KEY_LABEL={active:'Active',icon:'App icon',qbSet:'In the quick button set',alert:'Alert details',service:'Stop status',pic:'Picture',instr:'Photo instructions',cams:'Vehicle cameras',reasonsOn:'Ask for a reason',vs:'Vehicle subtypes',rt:'Routes',reasonCode:'Dispatch reason code',ai:'Trigger AI review',notify:'Notify residents',via:'Send through',issue:'Counts as Issue Reported',rcAction:'ReCollect follow-up'};
+const KEY_LABEL={active:'Active',icon:'App icon',qbSet:'In the quick button set',alert:'Exception details',service:'Stop status',pic:'Tablet picture',instr:'Photo instructions',autoCap:'Capture from vehicle cameras',cams:'Vehicle cameras',camReview:'Driver review',reasonsOn:'Ask for a reason',reasonReq:'Reason required',vs:'Vehicle subtypes',rt:'Routes',reasonCode:'Dispatch reason code',notify:'Notify customer',via:'Send through',rcAction:'ReCollect follow-up'};
 function fmtVal(k,r){const v=k==='vs'?{m:r.vsMode,l:r.vs}:k==='rt'?{m:r.rtMode,l:r.rt}:r[k];
 if(k==='vs'||k==='rt')return v.m==='all'?'All':(v.m==='only'?'Only ':'All except ')+(v.l.join(', ')||'—');
 if(typeof v==='boolean')return v?'On':'Off';
 if(k==='notify')return [v.text&&'Text',v.email&&'Email'].filter(Boolean).join(' + ')||'None';
-if(k==='cams')return Object.entries(v||{}).filter(([,a])=>a.length).map(([i,a])=>i+': '+a.join(', ')).join('; ')||'None';
+if(k==='cams')return (v||[]).join(', ')||'None';
+if(k==='camReview')return {off:'Off',add:'Add cameras only',edit:'Add or remove cameras'}[v]||'Off';
 if(k==='instr')return v?'“'+v+'”':'None';
 return v===undefined||v===''?'None':String(v);}
 function selMix(){
 if(!editing||editing.isNew||selected.size<2||!selected.has(editing.ids[0]))return {};
 const rs=rows.filter(r=>selected.has(r.id)), out={};
-const d=editing.draft, hide={via:!(INTEGRATIONS.recollect&&(d.notify.text||d.notify.email)),rcAction:!INTEGRATIONS.recollect,ai:!INTEGRATIONS.visionai,instr:d.pic==='None'};
-Object.keys(KEY_LABEL).filter(k=>!hide[k]).forEach(k=>{const vals=rs.map(r=>({n:r.name,v:fmtVal(k,r)}));if(new Set(vals.map(x=>x.v)).size>1)out[k]=vals;});
+const d=editing.draft, hide={via:!(INTEGRATIONS.recollect&&(d.notify.text||d.notify.email)),rcAction:!INTEGRATIONS.recollect,instr:d.pic==='None',autoCap:!INTEGRATIONS.cameras,cams:!INTEGRATIONS.cameras||!d.autoCap,camReview:!INTEGRATIONS.cameras||!d.autoCap};
+Object.keys(KEY_LABEL).filter(k=>!hide[k]&&BULK_KEYS.includes(k)).forEach(k=>{const vals=rs.map(r=>({n:r.name,v:fmtVal(k,r)}));if(new Set(vals.map(x=>x.v)).size>1)out[k]=vals;});
 return out;}
 function mx(k){
 if(editing.mixed[k])return '<span class="mixedtag">Mixed</span>';
@@ -743,90 +836,95 @@ c.onclick=()=>{editing.named=true;$('#pex-panel-title').textContent=d.name;rende
 setTimeout(()=>n.focus(),0);
 return;
 }
+const M=multi(), sys=d.src==='system';
+const later=(cls,label)=>`<span class="ph ${cls}">${label}</span>`;
+const camOn=INTEGRATIONS.cameras;
 $('#pex-panel-body').innerHTML=`
 <div class="acc"><div class="acc-h">General<span class="ar">▼</span></div><div class="acc-b">
-<div class="field">${tag('ticket','SCP-4825')}
+${M?'':`<div class="field">${tag('ticket','SCP-4825')}
 <span class="lbl">Name</span>
-<input class="input" id="pex-panel-name-input" maxlength="40" value="${b?'':d.name}" ${b?'disabled placeholder="Edit names one at a time"':'placeholder="For example: Inspector Flagged"'}>
-${d.src==='edited'&&!b?`<span class="help">System name: ${d.orig}. <button class="link" id="pex-panel-reset-name-button">Reset to system name</button></span>`:''}
-${d.src==='system'&&!b?'<span class="help">Renaming a system exception tags it Vendor edited. Reports and the driver app show the new name.</span>':''}
-</div>
-<div class="field row">${tag('idea','Idea')}
-<div style="display:flex;align-items:center;gap:12px"><span class="icon-chip big" id="pex-panel-icon-preview">${editing.mixed.icon?'<span style="font-size:11px">Mixed</span>':ICONLIB[d.icon]}</span><div><div class="lbl">App icon ${mx('icon')}</div><div class="help">Drivers see this icon in the app.</div></div></div>
-<button class="btn btn-secondary btn-sm" id="pex-panel-change-icon-button">Change icon</button>
+<input class="input" id="pex-panel-name-input" maxlength="40" value="${b?'':d.name}" ${b||sys?'disabled':''} ${b?'placeholder="Edit names one at a time"':'placeholder="For example: Inspector Flagged"'}>
+${sys&&!b?'<span class="help">System exceptions keep their name and icon. Add a custom exception if you need a different one.</span>':''}
+</div>`}
+<div class="field row">${tag('ticket','SCP-4825')}
+<div style="display:flex;align-items:center;gap:12px"><span class="icon-chip big" id="pex-panel-icon-preview">${editing.mixed.icon?'<span style="font-size:11px">Mixed</span>':ICONLIB[d.icon]}</span><div><div class="lbl">App icon ${mx('icon')}</div><div class="help">${sys&&!M?'System icon. Drivers see this icon in the app.':'Drivers see this icon in the app. Pick from the icon library.'}${M?' System exceptions keep their own icon.':''}</div></div></div>
+<button class="btn btn-secondary btn-sm" id="pex-panel-change-icon-button" ${sys&&!M?'disabled':''}>Change icon</button>
 </div>
 <div class="field row">${tag('today','Today')}<span class="lbl">Active ${mx('active')}</span>
-<label class="tg ${editing.mixed.active?'mixed':''}"><input type="checkbox" id="pex-panel-active-toggle" ${d.active?'checked':''}><span></span></label></div>
+<label class="tg ${editing.mixed.active?'mixed':''}"><input type="checkbox" id="pex-panel-active-toggle" ${d.active?'checked':''} ${d.hidden?'disabled':''}><span></span></label></div>
+${M||editing.isNew?'':`<div class="field row">${tag('ticket','SCP-4825')}<div><div class="lbl">${d.hidden?'Hidden':'Hide this exception'}</div><div class="help">${d.hidden?'Hidden from this list and the driver app. Past records keep its name.':'Takes it off this list and the driver app. Exceptions can’t be deleted once drivers have logged them.'}</div></div>
+<button class="btn btn-secondary btn-sm" id="pex-panel-hide-button">${d.hidden?'Unhide':'Hide'}</button></div>`}
 </div></div>
 <div class="acc"><div class="acc-h">Driver app<span class="ar">▼</span></div><div class="acc-b">
-<div class="field row">${tag('today','Today · SCP-4821')}<div><div class="lbl">Default quick button ${mx('qbDefault')}</div><div class="help">One per vehicle type. Turning it on here turns it off on the current default.</div></div>
-<label class="tg"><input type="checkbox" id="pex-panel-qb-default-toggle" ${d.qbDefault?'checked':''} ${b?'disabled':''}><span></span></label></div>
-<div class="field row">${tag('ticket','SCP-4823')}<div><div class="lbl">In the quick button set ${mx('qbSet')}</div><div class="help">Drivers can switch the quick button to any exception in the set.</div></div>
-<label class="tg ${editing.mixed.qbSet?'mixed':''}"><input type="checkbox" id="pex-panel-qb-set-toggle" ${d.qbSet?'checked':''}><span></span></label></div>
-<div class="field">${tag('today','Today')}<span class="lbl">Alert details ${mx('alert')}</span>${seg('pex-panel-alert-seg',PIC,d.alert,'alert')}</div>
-<div class="field">${tag('ticket','SCP-1819 · COL-963 · COL-919')}<span class="lbl">When a driver logs this exception, the stop is ${mx('service')}</span>
+${M?'':`<div class="field row">${tag('today','Today · SCP-4821')}<div><div class="lbl">Default quick button ${mx('qbDefault')}</div><div class="help">One per vehicle type. Turning it on here turns it off on the current default.</div></div>
+<label class="tg"><input type="checkbox" id="pex-panel-qb-default-toggle" ${d.qbDefault?'checked':''} ${b?'disabled':''}><span></span></label></div>`}
+${LATER&&!M?`<div class="field row later">${tag('ticket','SCP-4823')}<div><div class="lbl">In the quick button set ${later('p3','Phase 3')}</div><div class="help">Drivers can switch the quick button to any exception in the set.</div></div>
+<label class="tg ${editing.mixed.qbSet?'mixed':''}"><input type="checkbox" id="pex-panel-qb-set-toggle" ${d.qbSet?'checked':''}><span></span></label></div>`:''}
+<div class="field">${tag('today','Today')}<span class="lbl">Exception details ${mx('alert')}</span>${seg('pex-panel-details-seg',PIC,d.alert,'alert')}
+<span class="help">Whether the driver adds a note when logging this exception.</span></div>
+<div class="field">${tag('ticket','SCP-1819 · COL-919 · COL-854')}<span class="lbl">When a driver logs this exception, the stop is ${mx('service')}</span>
 ${seg('pex-panel-service-seg',SERVICE,d.service,'service')}
-<span class="help">Ask the driver: the app asks "Did you service this stop?" before the driver moves on.</span></div>
+<span class="help" id="pex-panel-service-help">Serviced logs the stop as Completed. Not serviced logs it as Issue Reported. Ask the driver: the app asks "Did you service this stop?" and logs Completed or Issue Reported from the answer.</span></div>
 </div></div>
 <div class="acc"><div class="acc-h">Photo<span class="ar">▼</span></div><div class="acc-b">
-<div class="field">${tag('today','Today')}<span class="lbl">Picture ${mx('pic')}</span>${seg('pex-panel-picture-seg',PIC,d.pic,'pic')}</div>
-${d.pic!=='None'?`<div class="field">${tag('idea','Idea · Paulo')}<span class="lbl">Photo instructions ${mx('instr')}</span>
+${camOn?`<div class="subhead">Vehicle cameras <span class="intg">Camera integration</span></div>
+<div class="field row">${tag('col','COL-852')}<div><div class="lbl">Capture from vehicle cameras automatically ${mx('autoCap')}</div><div class="help">When a driver logs this exception, SmartCity pulls 3 pictures, 5 seconds apart, from each camera ticked below. Photos only.</div></div>
+<label class="tg ${editing.mixed.autoCap?'mixed':''}"><input type="checkbox" id="pex-panel-auto-capture-toggle" ${d.autoCap?'checked':''}><span></span></label></div>
+${d.autoCap?`<div class="field"><span class="lbl">Cameras ${mx('cams')}</span>
+<div class="camcheck" id="pex-panel-cameras">${NAMED_CAMS.map(c=>{const on=d.cams.includes(c);return `<label class="camopt ${on?'on':''}" id="pex-camera-option-${c.toLowerCase().replace(/[^a-z]+/g,'-')}"><input type="checkbox" class="cb" data-cam="${c}" ${on?'checked':''}>${c}</label>`}).join('')}</div>
+<span class="help">Your camera list. Each vehicle's camera setup matches its cameras to these names. A truck without a ticked camera skips it.</span></div>
+<div class="field"><span class="lbl">Driver review ${mx('camReview')}</span>
+${seg('pex-panel-camera-review-seg',[{v:'off',l:'Off'},{v:'add',l:'Add cameras only'},{v:'edit',l:'Add or remove cameras'}],d.camReview,'camReview')}
+<span class="help" id="pex-panel-camera-review-help">${d.camReview==='off'?'The app captures from these cameras and the driver moves on.':d.camReview==='add'?'The app shows the truck’s cameras with these ticked. The driver can add cameras but can’t untick these.':'The app shows the truck’s cameras with these ticked. The driver can add cameras or untick any of these.'}</span></div>`:''}
+<div class="subhead" style="margin-top:4px">Tablet picture</div>`:''}
+<div class="field">${tag('today','Today')}<span class="lbl">${camOn?'Driver takes a picture on the tablet':'Tablet picture'} ${mx('pic')}</span>${seg('pex-panel-picture-seg',PIC,d.pic,'pic')}
+${camOn&&d.autoCap?'<span class="help">Works alongside the vehicle camera capture.</span>':''}</div>
+${d.pic!=='None'&&!M?`<div class="field">${tag('idea','Idea · Paulo')}<span class="lbl">Photo instructions ${mx('instr')}</span>
 <textarea class="input" id="pex-panel-photo-instructions-input" maxlength="200" placeholder="For example: Include the house number and all four corners of the bin.">${editing.mixed.instr?'':d.instr}</textarea>
-<div style="display:flex;justify-content:space-between"><span class="help">Drivers see this on the camera screen when they take the photo on the tablet.</span><span class="counter" id="pex-panel-photo-instructions-counter">${(d.instr||'').length} / 200</span></div></div>`:''}
-<div class="field">${tag('col','COL-852 · later')}<span class="lbl">Vehicle cameras to capture automatically ${mx('cams')}</span>
-<div class="tabs" id="pex-panel-camera-tabs">${ACTIVE_CAMS.map(k=>{const n=(d.cams[k]||[]).length;return `<button data-camtab="${k}" class="${k===camInt?'on':''}" id="pex-panel-camera-tab-${k.toLowerCase()}">${k}<span class="badge ${n?'':'zero'}">${n}</span></button>`}).join('')}</div>
-<div class="camopts" id="pex-panel-cameras">${CAM_INTEGRATIONS[camInt].map(c=>{const on=(d.cams[camInt]||[]).includes(c);return `<label class="camopt ${on?'on':''}" id="pex-camera-option-${camInt.toLowerCase()}-${c.toLowerCase().replace(/[^a-z]+/g,'-')}"><input type="checkbox" class="cb" data-cam="${c}" ${on?'checked':''}>${c}</label>`}).join('')}</div>
-<div class="camsumbox" id="pex-panel-camera-summary"><div class="grp-h" style="margin:0">Captures when a driver logs this exception</div>
-${ACTIVE_CAMS.map(k=>`<div class="camsumrow"><span class="iname">${k}</span><div>${(d.cams[k]||[]).length?d.cams[k].map(c=>`<span class="camchip">${c}</span>`).join(''):'<span class="camnone">No cameras</span>'}</div></div>`).join('')}</div>
-<span class="help">Photo instructions don't apply to camera captures.</span></div>
+<div style="display:flex;justify-content:space-between"><span class="help">Drivers see this on the tablet camera screen. Doesn't apply to vehicle camera pictures.</span><span class="counter" id="pex-panel-photo-instructions-counter">${(d.instr||'').length} / 200</span></div></div>`:''}
 </div></div>
-<div class="acc"><div class="acc-h">Reasons<span class="ar">▼</span></div><div class="acc-b">
-<div class="field row">${tag('today','Today')}<div class="lbl">Ask the driver to select a reason for this exception ${mx('reasonsOn')}</div>
-<label class="tg ${editing.mixed.reasonsOn?'mixed':''}"><input type="checkbox" id="pex-panel-reasons-toggle" ${d.reasonsOn?'checked':''}><span></span></label></div>
+${M?'':`<div class="acc"><div class="acc-h">Reasons<span class="ar">▼</span></div><div class="acc-b">
+<div class="field row">${tag('today','Today')}<div class="lbl">Ask the driver to select a reason for this exception</div>
+<label class="tg"><input type="checkbox" id="pex-panel-reasons-toggle" ${d.reasonsOn?'checked':''}><span></span></label></div>
 ${d.reasonsOn&&!b?`
-<div class="field">${tag('col','COL-1062 · COL-985')}<span class="lbl">Reasons drivers can pick <span class="help" style="font-weight:300">(${d.reasons.filter(r=>r.on).length} of ${d.reasons.length} shown)</span></span>
+<div class="field row">${tag('idea','30 Nov · Heather')}<div><div class="lbl">Reason required</div><div class="help">On: the driver must pick a reason. Off: the driver can skip it.</div></div>
+<label class="tg"><input type="checkbox" id="pex-panel-reason-required-toggle" ${d.reasonReq?'checked':''}><span></span></label></div>
+<div class="field">${tag('today','Today')}<span class="lbl">Reasons drivers can pick <span class="help" style="font-weight:300">(${LATER?d.reasons.filter(r=>r.on).length+' of '+d.reasons.length+' shown':d.reasons.filter(r=>r.sys&&r.on).length+' reasons'}) · pick the default</span></span>
 <div class="sel-list" style="max-height:260px" id="pex-panel-reasons-list">
-${d.reasons.map((r,i)=>r.sys?`<label class="sel-row" style="cursor:pointer"><input type="checkbox" class="cb" data-ron="${i}" id="pex-panel-reason-show-${i}" ${r.on?'checked':''}><span class="n" style="${r.on?'':'color:var(--muted)'}">${r.n}</span><span class="g">${r.uk?'System · UK, off by default':'System'}</span></label>`
-:`<div class="sel-row"><input type="checkbox" class="cb" data-ron="${i}" ${r.on?'checked':''}><input class="input" style="height:30px;flex:1" value="${r.n}" placeholder="Reason name" data-ri="${i}" id="pex-panel-reason-input-${i}"><span class="src vendor">${r.req?'Requested · COL-985':'Custom'}</span><button class="x" data-rdel="${i}" id="pex-panel-reason-delete-${i}">✕</button></div>`).join('')}
+${d.reasons.map((r,i)=>({r,i})).filter(({r})=>LATER||(r.sys&&r.on)).map(({r,i})=>r.sys?`<label class="sel-row" style="cursor:pointer"><input type="radio" class="radio" name="pex-default-reason" data-rdef="${i}" id="pex-panel-reason-default-${i}" ${r.n===d.defReason?'checked':''} ${r.on?'':'disabled'} title="Default reason">${LATER?`<input type="checkbox" class="cb" data-ron="${i}" id="pex-panel-reason-show-${i}" ${r.on?'checked':''} title="Show to drivers">`:''}<span class="n" style="${r.on?'':'color:var(--muted)'}">${r.n}</span><span class="g">${r.n===d.defReason?'Default · ':''}${r.uk?'System · UK, off by default':'System'}</span></label>`
+:`<div class="sel-row later"><input type="radio" class="radio" name="pex-default-reason" data-rdef="${i}" ${r.n&&r.n===d.defReason?'checked':''}><input type="checkbox" class="cb" data-ron="${i}" ${r.on?'checked':''}><input class="input" style="height:30px;flex:1" value="${r.n}" placeholder="Reason name" data-ri="${i}" id="pex-panel-reason-input-${i}"><span class="src vendor">${r.req?'Requested · COL-985':'Custom'}</span><button class="x" data-rdel="${i}" id="pex-panel-reason-delete-${i}">✕</button></div>`).join('')}
 </div>
-<button class="link" id="pex-panel-add-reason-button" style="align-self:flex-start">+ Add a reason ${tag('idea','Idea')}</button></div>
-<div class="field">${tag('today','Today')}<span class="lbl">Default reason</span>
-<select class="input" id="pex-panel-default-reason-select"><option value="">None</option>${d.reasons.filter(r=>r.on&&r.n).map(r=>`<option ${r.n===d.defReason?'selected':''}>${r.n}</option>`).join('')}</select></div>`:''}
+<button class="link" id="pex-panel-clear-default-reason-button" style="align-self:flex-start">No default reason</button>
+${LATER?`<div class="later" style="display:flex;flex-direction:column;gap:4px"><span class="help">Show or hide each reason, and add your own ${later('p2','Phase 2')} (COL-1062, COL-985)</span><button class="link" id="pex-panel-add-reason-button" style="align-self:flex-start">+ Add a reason</button></div>`:''}</div>`:''}
 ${b?'<span class="help">Edit reasons one exception at a time.</span>':''}
-</div></div>
-<div class="acc"><div class="acc-h">Where drivers see it<span class="ar">▼</span></div><div class="acc-b">
-<div class="field">${tag('idea','Idea · COL-1070')}<span class="lbl">Vehicle subtypes (${vt}) ${mx('vs')}</span>
+</div></div>`}
+${LATER&&!M?`<div class="acc"><div class="acc-h">Where drivers see it<span class="ph p2">Phase 2–3</span><span class="ar">▼</span></div><div class="acc-b">
+<div class="field later">${tag('idea','COL-1070')}<span class="lbl">Vehicle subtypes (${vt}) ${later('p2','Phase 2')}</span>
 ${seg('pex-panel-vsub-mode-seg',[{v:'all',l:'All'},{v:'except',l:'All except…'},{v:'only',l:'Only…'}],d.vsMode,'vsMode')}
 ${d.vsMode!=='all'?comboHTML('vs',d):''}</div>
-<div class="field">${tag('col','COL · Jimmy, KCMO')}<span class="lbl">Routes ${mx('rt')}</span>
+<div class="field later">${tag('col','COL · Jimmy, KCMO')}<span class="lbl">Routes ${later('p3','Phase 3')}</span>
 ${seg('pex-panel-route-mode-seg',[{v:'all',l:'All'},{v:'except',l:'All except…'},{v:'only',l:'Only…'}],d.rtMode,'rtMode')}
 ${d.rtMode!=='all'?comboHTML('rt',d):''}
 </div>
 </div></div>
-<div class="acc"><div class="acc-h">Follow-up and notifications<span class="ar">▼</span></div><div class="acc-b">
-<div class="field">${tag('today','Today · Exception Management Tool')}<span class="lbl">Dispatch reason code ${mx('reasonCode')}</span>
+<div class="acc"><div class="acc-h">Follow-up and notifications<span class="ph p3">Phase 3</span><span class="ar">▼</span></div><div class="acc-b">
+<div class="field later">${tag('today','Today · Exception Management Tool')}<span class="lbl">Dispatch reason code ${later('p3','Phase 3')}</span>
 <select class="input" id="pex-panel-reason-code-select"><option value="">None</option>${REASON_CODES.map(c=>`<option ${c===d.reasonCode?'selected':''}>${c}</option>`).join('')}</select>
-</div>
-${INTEGRATIONS.visionai?`<div class="field row">${tag('idea','Idea · Vision AI')}<div><div class="lbl">Trigger AI review <span class="intg">Vision AI</span> ${mx('ai')}</div><div class="help">Sends the exception photo to Vision AI to check for contaminants.</div></div>
-<label class="tg ${editing.mixed.ai?'mixed':''}"><input type="checkbox" id="pex-panel-ai-review-toggle" ${d.ai?'checked':''}><span></span></label></div>`:''}
-<div class="field">${tag('col','COL-846')}<span class="lbl">Notify residents ${mx('notify')}</span>
+<span class="help">The code a job created from this exception gets. Moves here from the Exception Management Tool page, which retires in a separate ticket.</span></div>
+<div class="field later">${tag('col','COL-846')}<span class="lbl">Notify customer ${later('p3','Phase 3')}</span>
 <div class="notify-row">
 <label class="camopt ${d.notify.text?'on':''}" id="pex-panel-notify-text-option"><input type="checkbox" class="cb" id="pex-panel-notify-text" ${d.notify.text?'checked':''}>Text message</label>
 <label class="camopt ${d.notify.email?'on':''}" id="pex-panel-notify-email-option"><input type="checkbox" class="cb" id="pex-panel-notify-email" ${d.notify.email?'checked':''}>Email</label>
 </div>
-${INTEGRATIONS.recollect&&(d.notify.text||d.notify.email)?`<span class="lbl" style="margin-top:4px">Send through ${mx('via')}</span>${seg('pex-panel-notify-via-seg',['SmartCity','ReCollect'],d.via,'via')}`:''}
-<span class="help">Residents enrolled in notifications get the message when a driver logs this exception.</span></div>
-<div class="field row">${tag('col','COL-854')}<div><div class="lbl">Counts as Issue Reported ${mx('issue')}</div><div class="help">Shows the stop as Issue Reported on the Route Tracker and route details.</div></div>
-<label class="tg ${editing.mixed.issue?'mixed':''}"><input type="checkbox" id="pex-panel-issue-toggle" ${d.issue?'checked':''}><span></span></label></div>
+${INTEGRATIONS.recollect&&(d.notify.text||d.notify.email)?`<span class="lbl" style="margin-top:4px">Send through</span>${seg('pex-panel-notify-via-seg',['SmartCity','ReCollect'],d.via,'via')}`:''}
+<span class="help">Customers enrolled in notifications get the message when a driver logs this exception. Customer Notifications already sends by issue type; confirm this doesn't duplicate it.</span></div>
 </div></div>
-${INTEGRATIONS.recollect?`<div class="acc"><div class="acc-h">ReCollect<span class="intg">Integration active</span><span class="ar">▼</span></div><div class="acc-b">
-<div class="field">${tag('col','COL-963 · SCP-4837')}<span class="lbl">When a driver logs this exception, ReCollect ${mx('rcAction')}</span>
+${INTEGRATIONS.recollect?`<div class="acc"><div class="acc-h">ReCollect<span class="intg">Integration active</span><span class="ph tbd">TBD</span><span class="ar">▼</span></div><div class="acc-b">
+<div class="field later">${tag('col','COL-963 · SCP-4837')}<span class="lbl">When a driver logs this exception, ReCollect ${later('tbd','TBD · Grant')}</span>
 <select class="input" id="pex-panel-recollect-action-select">${RC_ACTIONS.map(a=>`<option ${a===d.rcAction?'selected':''}>${a}</option>`).join('')}</select>
-<span class="help">Updates the resident's service request in ReCollect.</span></div>
-</div></div>`:''}
-${INTEGRATIONS.billing?`<div class="acc"><div class="acc-h">Billing<span class="intg">Billing module on</span><span class="ar">▼</span></div><div class="acc-b">
-<div class="help">${tag('today','Today')} Create additional charge, Rate code, Accounting code and Charge amount, unchanged from today. The section shows only when the billing module and exception charges are on.</div>
-</div></div>`:''}
+<span class="help">Draft options until we know what ReCollect can accept.</span></div>
+</div></div>`:''}`:''}
+
 `;
 bindPanel();
 const es=$('#pex-panel-edit-selection-button'); if(es)es.onclick=()=>openPanel([...selected]);
@@ -834,7 +932,7 @@ const es=$('#pex-panel-edit-selection-button'); if(es)es.onclick=()=>openPanel([
 function bindPanel(){
 const d=editing.draft, clear=k=>{delete editing.mixed[k]};
 const nm=Object.keys(editing.selMix||{}).length;
-if(selected.size>1&&selected.has(editing.ids[0]))$('#pex-panel-body').insertAdjacentHTML('afterbegin',`<div class="selnote" id="pex-panel-selection-note"><strong>${selected.size} exceptions selected.</strong> You're seeing ${d.name}'s settings. ${nm?`${nm} setting${nm===1?' differs':'s differ'} across the selection and ${nm===1?'is':'are'} marked Mixed.`:'All settings match across the selection.'}</div>`);
+if(selected.size>1&&selected.has(editing.ids[0]))$('#pex-panel-body').insertAdjacentHTML('afterbegin',`<div class="selnote" id="pex-panel-selection-note"><strong>${selected.size} exceptions selected.</strong> You're seeing ${d.name}'s settings. ${nm?`${nm} setting${nm===1?' differs':'s differ'} across the selection and ${nm===1?'is':'are'} marked Mixed.`:'All settings match across the selection.'} Only settings that can be applied to all are shown; edit the rest one exception at a time.</div>`);
 document.querySelectorAll('.acc').forEach(a=>{const h=a.querySelector('.acc-h'),t=h.firstChild.textContent.trim();if(accClosed.has(t))a.classList.add('closed');
 if(customized(t,d)&&!editing.isNew)h.querySelector('.ar').insertAdjacentHTML('beforebegin','<span class="custom-dot" title="Changed from the default">Customized</span>');});
 document.querySelectorAll('.acc-h').forEach(h=>h.onclick=()=>{const a=h.parentElement,t=h.firstChild.textContent.trim();a.classList.toggle('closed');
@@ -844,22 +942,24 @@ const rn=$('#pex-panel-reset-name-button'); if(rn)rn.onclick=()=>{d.name=d.orig;
 const ci2=$('#pex-panel-change-icon-button'); if(ci2)ci2.onclick=openIconModal;
 const tg=(id,k)=>{const el=$(id);if(el)el.onchange=()=>{d[k]=el.checked;clear(k);if(k==='reasonsOn'||k==='active')renderPanel();};};
 tg('#pex-panel-active-toggle','active');tg('#pex-panel-qb-default-toggle','qbDefault');tg('#pex-panel-qb-set-toggle','qbSet');
-tg('#pex-panel-reasons-toggle','reasonsOn');
+tg('#pex-panel-reasons-toggle','reasonsOn');tg('#pex-panel-reason-required-toggle','reasonReq');
+const at=$('#pex-panel-auto-capture-toggle'); if(at)at.onchange=()=>{d.autoCap=at.checked;clear('autoCap');if(d.autoCap&&!d.cams.length)d.cams=['Forward'];renderPanel();};
+const hb=$('#pex-panel-hide-button'); if(hb)hb.onclick=()=>{setHidden(d,!d.hidden);applyPanel();toast(d.name+(d.hidden?' hidden':' unhidden'));};
+document.querySelectorAll('[data-rdef]').forEach(r=>r.onchange=()=>{d.defReason=d.reasons[+r.dataset.rdef].n;renderPanel();});
+const cd=$('#pex-panel-clear-default-reason-button'); if(cd)cd.onclick=()=>{d.defReason='';renderPanel();};
 ['text','email'].forEach(k=>{const el=$('#pex-panel-notify-'+k);if(el)el.onchange=()=>{d.notify={...d.notify,[k]:el.checked};clear('notify');renderPanel();};});
-const ra=$('#pex-panel-recollect-action-select'); if(ra)ra.onchange=()=>{d.rcAction=ra.value;clear('rcAction');};tg('#pex-panel-ai-review-toggle','ai');tg('#pex-panel-issue-toggle','issue');tg('#pex-panel-sms-toggle','sms');
+const ra=$('#pex-panel-recollect-action-select'); if(ra)ra.onchange=()=>{d.rcAction=ra.value;clear('rcAction');};
 document.querySelectorAll('.seg button').forEach(bn=>bn.onclick=()=>{const k=bn.dataset.k;d[k]=bn.dataset.v;clear(k);
 if(k==='vsMode'){clear('vs');if(d.vsMode==='all')d.vs=[];} if(k==='rtMode'){clear('rt');if(d.rtMode==='all')d.rt=[];} renderPanel();});
 const ins=$('#pex-panel-photo-instructions-input');
 if(ins)ins.oninput=()=>{d.instr=ins.value;clear('instr');const c=$('#pex-panel-photo-instructions-counter');c.textContent=ins.value.length+' / 200';c.classList.toggle('over',ins.value.length>=200);};
-document.querySelectorAll('[data-camtab]').forEach(t=>t.onclick=()=>{camInt=t.dataset.camtab;renderPanel();});
-document.querySelectorAll('[data-cam]').forEach(c=>c.onchange=()=>{const v=c.dataset.cam,cur=d.cams[camInt]||[];d.cams={...d.cams,[camInt]:cur.includes(v)?cur.filter(x=>x!==v):[...cur,v]};clear('cams');renderPanel();});
+document.querySelectorAll('[data-cam]').forEach(c=>c.onchange=()=>{const v=c.dataset.cam;d.cams=d.cams.includes(v)?d.cams.filter(x=>x!==v):NAMED_CAMS.filter(x=>x===v||d.cams.includes(x));clear('cams');renderPanel();});
 bindCombo('vs');bindCombo('rt');
 document.querySelectorAll('[data-ri]').forEach(i=>i.oninput=()=>{d.reasons[+i.dataset.ri].n=i.value;});
-document.querySelectorAll('[data-ron]').forEach(c=>c.onchange=()=>{d.reasons[+c.dataset.ron].on=c.checked;renderPanel();});
+document.querySelectorAll('[data-ron]').forEach(c=>c.onchange=()=>{const r=d.reasons[+c.dataset.ron];r.on=c.checked;if(!r.on&&r.n===d.defReason)d.defReason='';renderPanel();});
 document.querySelectorAll('[data-rdel]').forEach(bn=>bn.onclick=()=>{d.reasons.splice(+bn.dataset.rdel,1);renderPanel();});
 const ar=$('#pex-panel-add-reason-button'); if(ar)ar.onclick=()=>{d.reasons.push({n:'',sys:false,on:true});renderPanel();const l=$('#pex-panel-reasons-list');if(l)l.scrollTop=l.scrollHeight;};
 const rc=$('#pex-panel-reason-code-select'); if(rc)rc.onchange=()=>{d.reasonCode=rc.value;clear('reasonCode');};
-const dr=$('#pex-panel-default-reason-select'); if(dr)dr.onchange=()=>{d.defReason=dr.value;};
 }
 function comboOpts(kind){
 const vt=$('#pex-vehicle-type-select').value;
@@ -935,7 +1035,7 @@ a.style.display=editing.isNew&&!editing.named?'none':'';
 const PER_EXCEPTION=['id','name','orig','src','reasons','defReason','qbDefault'];
 function applyToAll(confirmed){
 const d=editing.draft, orig=rows.find(r=>r.id===editing.ids[0]);
-const changed=Object.keys(d).filter(k=>!PER_EXCEPTION.includes(k)&&JSON.stringify(d[k])!==JSON.stringify(orig[k]));
+const changed=Object.keys(d).filter(k=>BULK_KEYS.includes(k)&&JSON.stringify(d[k])!==JSON.stringify(orig[k]));
 const t=targets();
 if(!confirmed){
 const keyOf=k=>k==='vsMode'?'vs':k==='rtMode'?'rt':k;
@@ -949,8 +1049,9 @@ $('#pex-consolidate-modal').classList.add('show'); return;
 }
 $('#pex-consolidate-modal').classList.remove('show');
 applyPanel(true);
-rows.forEach(r=>{ if(t.has(r.id)&&r.id!==orig.id){ changed.forEach(k=>r[k]=JSON.parse(JSON.stringify(d[k]))); if(!r.active){r.qbDefault=false;r.qbSet=false;} } });
-toast(`Applied ${changed.length} change${changed.length===1?'':'s'} to ${t.size} exceptions`);
+let skippedIcon=0;
+rows.forEach(r=>{ if(t.has(r.id)&&r.id!==orig.id){ changed.forEach(k=>{ if(k==='icon'&&r.src==='system'){skippedIcon++;return;} r[k]=JSON.parse(JSON.stringify(d[k])); }); if(!r.active){r.qbDefault=false;r.qbSet=false;} } });
+toast(`Applied ${changed.length} change${changed.length===1?'':'s'} to ${t.size} exceptions`+(skippedIcon?` · icon kept on ${skippedIcon} system exception${skippedIcon===1?'':'s'}`:''));
 renderTable();
 }
 function toast(m){const t=$('#pex-toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200);}
@@ -966,7 +1067,6 @@ rows.forEach(r=>{ if(editing.ids.includes(r.id)){ keys.forEach(k=>{ r[k]=JSON.pa
 } else {
 const i=rows.findIndex(r=>r.id===editing.ids[0]);
 if(d.qbDefault)rows.forEach(r=>r.qbDefault=false);
-if(d.src==='system'&&d.name!==rows[i].name){d.orig=rows[i].name;d.src='edited';}
 if(!d.active){d.qbDefault=false;d.qbSet=false;}
 rows[i]=d;
 }
@@ -998,7 +1098,13 @@ function doSave(){saved=JSON.parse(JSON.stringify(rows));dirty=false;$('#pex-dir
 $('#pex-quick-button-modal').classList.remove('show');toast('Pickup exceptions saved');}
 /* ---------- Wiring ---------- */
 $('#pex-review-mode-toggle').onchange=e=>document.body.classList.toggle('review',e.target.checked);
-$('#pex-vehicle-type-select').onchange=()=>{fillFilters();closePanel();};
+let lastVt=$('#pex-vehicle-type-select').value, pendingVt=null;
+$('#pex-vehicle-type-select').onchange=e=>{const to=e.target.value;
+if(dirty||editing){pendingVt=to;e.target.value=lastVt;$('#pex-discard-from').textContent=lastVt;$('#pex-discard-to').textContent=to;$('#pex-discard-modal').classList.add('show');return;}
+lastVt=to;fillFilters();closePanel();};
+$('#pex-discard-stay-button').onclick=()=>{pendingVt=null;$('#pex-discard-modal').classList.remove('show');};
+$('#pex-discard-confirm-button').onclick=()=>{$('#pex-discard-modal').classList.remove('show');rows=JSON.parse(JSON.stringify(saved));dirty=false;$('#pex-dirty-note').textContent='No unsaved changes';
+lastVt=pendingVt;$('#pex-vehicle-type-select').value=pendingVt;pendingVt=null;closePanel();fillFilters();renderTable();};
 ['#pex-vehicle-subtype-filter','#pex-route-filter','#pex-source-filter'].forEach(s=>$(s).onchange=()=>{updatePreview();renderTable();});
 function updatePreview(){const v=$('#pex-vehicle-subtype-filter').value,r=$('#pex-route-filter').value,on=!!(v||r);
 $('#pex-preview-bar').classList.toggle('show',on);
@@ -1015,8 +1121,9 @@ $('#pex-bulk-clear-button').onclick=()=>{selected.clear();updateBulk();};
 $('#pex-select-all-checkbox').onchange=e=>{document.querySelectorAll('.row-cb').forEach(cb=>{e.target.checked?selected.add(+cb.dataset.id):selected.delete(+cb.dataset.id)});updateBulk();};
 $('#pex-save-button').onclick=save;
 $('#pex-mock-recollect-toggle').onchange=e=>{INTEGRATIONS.recollect=e.target.checked;if(editing)renderPanel();};
-$('#pex-mock-billing-toggle').onchange=e=>{INTEGRATIONS.billing=e.target.checked;if(editing)renderPanel();};
-$('#pex-mock-visionai-toggle').onchange=e=>{INTEGRATIONS.visionai=e.target.checked;if(editing)renderPanel();};
+$('#pex-mock-cameras-toggle').onchange=e=>{INTEGRATIONS.cameras=e.target.checked;renderTable();if(editing)renderPanel();};
+$('#pex-mock-later-toggle').onchange=e=>{LATER=e.target.checked;document.body.classList.toggle('later',LATER);if(!LATER){$('#pex-vehicle-subtype-filter').value='';$('#pex-route-filter').value='';updatePreview();}renderTable();if(editing)renderPanel();};
+$('#pex-show-hidden-checkbox').onchange=renderTable;
 $('#pex-how-it-works-button').onclick=()=>$('#pex-how-page').classList.add('show');
 $('#pex-how-back-button').onclick=()=>$('#pex-how-page').classList.remove('show');
 $('#pex-modal-close-button').onclick=()=>{closePanel();$('#pex-modal-shell').classList.add('hidden');};
