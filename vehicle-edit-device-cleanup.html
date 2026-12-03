@@ -24,12 +24,14 @@ v6 · 2026-12-03 · From the 30 Nov reviews (Ryan, Heather; Three Amigos with Ja
      from the telematics device; more than one camera provider confirmed (Heather, Paulo). Notes updated; camera
      slot naming and per-vendor default matching listed as the next iteration. New scenario: Samsara cameras on
      another device. Rebuilt from the v1–v5 edits in the 24 Nov chat.
+v6.1 · 2026-12-03 · "Show update tags" toggle in the mock bar, off by default. Off hides every "Updated" tag so
+     developers see the page as it will ship; on shows them for review.
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Edit Vehicle — Device configuration cleanup (Howen) · SCP Mock v6</title>
+<title>Edit Vehicle — Device configuration cleanup (Howen) · SCP Mock v6.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* Tokens read from Figma M09kEEo1KNu48sLPl3b2av · node 1213:6778 (SCP Design System) */
@@ -48,6 +50,13 @@ v6 · 2026-12-03 · From the 30 Nov reviews (Ryan, Heather; Three Amigos with Ja
   .seg{display:inline-flex;background:#E0E1E8;border-radius:20px;padding:3px;}
   .seg button{border:none;background:transparent;font-family:inherit;font-size:12px;font-weight:500;color:var(--navy);padding:6px 14px;border-radius:20px;cursor:pointer;}
   .seg button.active{background:var(--navy);color:#fff;}
+  .mock-toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;}
+  .mock-toggle input{display:none;}
+  .mock-toggle .track{width:36px;height:20px;border-radius:10px;background:#CBD5E1;position:relative;transition:background .15s;}
+  .mock-toggle .track::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;}
+  .mock-toggle input:checked + .track{background:var(--navy);}
+  .mock-toggle input:checked + .track::after{left:18px;}
+  body.hide-update-tags .new-tag{display:none;}
   .mock-bar select{font-family:inherit;font-size:12px;height:30px;border:1px solid var(--border);border-radius:5px;padding:0 8px;background:#fff;color:var(--text);}
 
   /* ── App chrome ── */
@@ -159,11 +168,11 @@ v6 · 2026-12-03 · From the 30 Nov reviews (Ryan, Heather; Three Amigos with Ja
   .hidden{display:none !important;}
 </style>
 </head>
-<body>
+<body class="hide-update-tags">
 
 <!-- ═══ MOCK TOOLBAR (not product) ═══ -->
 <div class="mock-bar">
-  <strong>MOCK v6 · Vehicle device configuration cleanup · Howen</strong>
+  <strong>MOCK v6.1 · Vehicle device configuration cleanup · Howen</strong>
   <div class="seg" role="tablist">
     <button id="mock-view-current" onclick="setView('current')">Current</button>
     <button id="mock-view-proposed" class="active" onclick="setView('proposed')">Proposed</button>
@@ -179,6 +188,7 @@ v6 · 2026-12-03 · From the 30 Nov reviews (Ryan, Heather; Three Amigos with Ja
       <option value="app-only">No telematics, no cameras</option>
     </select>
   </span>
+  <label class="mock-toggle" for="mock-show-update-tags"><input type="checkbox" id="mock-show-update-tags" onchange="document.body.classList.toggle('hide-update-tags', !this.checked)"><span class="track"></span>Show update tags</label>
 </div>
 
 <!-- ═══ APP CHROME ═══ -->
