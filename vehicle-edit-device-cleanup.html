@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<!-- CHANGELOG
+v1 · 2026-11-24 · First draft. Current vs Proposed toggle. Removes Surfsight Camera ID, Vision AI Device ID,
+     Container Color and the Device Type checkboxes; replaces them with a Telematics provider + device picker and a
+     Camera provider + device picker (Samsara / Motive reuse the telematics device; Howen has its own serial).
+     Source: Working Roadmap meeting 2026-11-17 (Ryan, Heather, Paulo); base UI from vehicle-edit-form-mock.html
+     and scp-4796-vehicle-edit.html.
+v2 · 2026-11-24 · "+ Add another camera provider": a vehicle can carry more than one camera provider (e.g. Howen +
+     Samsara dashcams). Each provider row has its own device, cameras and Configure cameras window; a provider can be
+     added once; rows can be removed. New scenario: Samsara telematics + Howen and Samsara cameras.
+v3 · 2026-11-24 · Cameras are independent of telematics (Fred Harris, #sc--vision-iot, 24 Nov: "Nothing on the
+     telematics side will limit mixing hardware platforms"). Any camera provider can be picked with any telematics
+     provider; each camera provider has its own device. When the camera provider matches the telematics provider,
+     "Cameras are on the <provider> telematics device" is checked by default and reuses that device. Removed the
+     telematics-change reset. New scenario: Geotab telematics + Samsara cameras.
+v4 · 2026-11-24 · Simplified per Paulo: removed device status ("Last seen…", channel counts), the account and
+     Vision IoT help text under the device fields; devices on another vehicle stay greyed out with the vehicle name.
+     Samsara shows up to 6 cameras (2 dashcam + 4 auxiliary).
+v5 · 2026-11-24 · Removed the "Cameras are on the <provider> telematics device" checkbox. When the camera provider
+     matches the telematics provider, the camera device dropdown preselects the telematics device; the admin can
+     change it.
+v6 · 2026-12-03 · From the 30 Nov reviews (Ryan, Heather; Three Amigos with Jared): removed the SmartCity App
+     checkbox, so all three Device Type checkboxes are gone; warning when a Samsara or Motive camera device differs
+     from the telematics device; more than one camera provider confirmed (Heather, Paulo). Notes updated; camera
+     slot naming and per-vendor default matching listed as the next iteration. New scenario: Samsara cameras on
+     another device. Rebuilt from the v1–v5 edits in the 24 Nov chat.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit Vehicle — Device configuration cleanup (Howen) · SCP Mock v6</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Tokens read from Figma M09kEEo1KNu48sLPl3b2av · node 1213:6778 (SCP Design System) */
+  :root{
+    --navy:#20315A; --navy-dark:#242833; --green:#33A542; --bg:#FAFAFC; --white:#FFFFFF;
+    --border:#E5E7EB; --progress:#9FC5F9; --blue:#0066A6; --check-off:#D9D9E1;
+    --text:#242833; --muted:#9AA1AC; --label:#888888; --accordion:#EAEDF2;
+    --warn:#D99A00; --error:#D63447; --info:#0066A6; --success:#33A542;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Montserrat',sans-serif;background:var(--bg);color:var(--text);}
+
+  /* ── Mock-only toolbar (not part of the product) ── */
+  .mock-bar{background:#FFF8E1;border-bottom:1px solid #F0C040;padding:10px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:12px;color:#856404;}
+  .mock-bar strong{font-weight:700;letter-spacing:.03em;}
+  .seg{display:inline-flex;background:#E0E1E8;border-radius:20px;padding:3px;}
+  .seg button{border:none;background:transparent;font-family:inherit;font-size:12px;font-weight:500;color:var(--navy);padding:6px 14px;border-radius:20px;cursor:pointer;}
+  .seg button.active{background:var(--navy);color:#fff;}
+  .mock-bar select{font-family:inherit;font-size:12px;height:30px;border:1px solid var(--border);border-radius:5px;padding:0 8px;background:#fff;color:var(--text);}
+
+  /* ── App chrome ── */
+  .topnav{background:var(--navy-dark);height:70px;display:flex;align-items:center;padding:0 24px;}
+  .logo{color:#fff;font-size:18px;font-weight:600;margin-right:56px;}
+  .navlink{height:70px;display:flex;align-items:center;padding:0 18px;color:rgba(255,255,255,.8);font-size:15px;font-weight:500;border-bottom:4px solid transparent;}
+  .navlink.active{color:#fff;border-bottom-color:var(--green);}
+  .subnav{background:#fff;height:48px;display:flex;align-items:center;padding:0 32px;border-bottom:1px solid var(--border);}
+  .sublink{height:48px;display:flex;align-items:center;padding:0 16px;font-size:16px;color:#6B7280;border-bottom:3px solid transparent;}
+  .sublink.active{color:var(--green);border-bottom-color:var(--green);}
+
+  .page-head{padding:32px 48px 24px;display:flex;align-items:center;gap:16px;}
+  .page-head .back{font-size:24px;color:var(--navy);cursor:pointer;}
+  .page-head h1{font-size:30px;font-weight:400;color:#3d4560;}
+  .panel{background:#fff;padding:40px 48px 48px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 90px;max-width:1400px;margin:0 auto;}
+
+  /* ── Fields (edit form: underline-only inputs per design system) ── */
+  .field{margin-bottom:28px;position:relative;}
+  .label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:7px;}
+  .u-input,.u-select{width:100%;border:none;border-bottom:1px solid var(--border);font-family:inherit;font-size:16px;color:var(--text);padding:3px 0 7px;background:transparent;outline:none;}
+  .u-input:focus,.u-select:focus{border-bottom-color:var(--navy);}
+  .u-select{appearance:none;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239AA1AC' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 2px center;}
+  .u-select:disabled{color:#C6CAD2;cursor:not-allowed;}
+  .with-icon{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding:3px 0 7px;}
+  .with-icon input{flex:1;border:none;outline:none;font-family:inherit;font-size:16px;background:transparent;}
+  .with-icon .ic{color:var(--muted);}
+  .help{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.45;}
+
+  .section-label{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin:4px 0 18px;}
+  .section-label.first{margin-top:0;}
+  .divider{border:none;border-top:1px solid var(--border);margin:6px 0 26px;}
+
+  /* checkbox — 15×15, 3px radius, navy fill when checked */
+  .cb{display:inline-flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;user-select:none;}
+  .cb input{display:none;}
+  .cb .box{width:15px;height:15px;border-radius:3px;border:1px solid var(--check-off);display:flex;align-items:center;justify-content:center;}
+  .cb input:checked + .box{background:var(--navy);border-color:var(--navy);}
+  .cb input:checked + .box::after{content:'';width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px);}
+  .cb-row{display:flex;gap:28px;flex-wrap:wrap;}
+
+  /* remove markers (Current view only) */
+  .to-remove{position:relative;}
+  .to-remove::before{content:'';position:absolute;inset:-8px -12px;border:1px dashed var(--error);border-radius:5px;background:rgba(214,52,71,.04);pointer-events:none;}
+  .rm-tag{display:inline-block;margin-left:8px;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--error);background:rgba(214,52,71,.08);border:1px solid rgba(214,52,71,.35);padding:1px 6px;border-radius:3px;vertical-align:middle;}
+  .new-tag{display:inline-block;margin-left:8px;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);background:#EAF4FF;border:1px solid var(--progress);padding:1px 6px;border-radius:3px;vertical-align:middle;}
+
+  /* device picker */
+  .picker{position:relative;}
+  .picker-trigger{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding:3px 0 7px;cursor:pointer;font-size:16px;}
+  .picker-trigger .ph{color:#C6CAD2;font-size:15px;}
+  .picker-trigger .meta{font-size:12px;color:var(--muted);margin-left:8px;}
+  .picker-panel{display:none;position:absolute;left:0;right:0;top:100%;margin-top:6px;background:#fff;border:1px solid var(--border);border-radius:5px;box-shadow:0 10px 26px rgba(36,40,51,.14);z-index:20;}
+  .picker-panel.open{display:block;}
+  .picker-search{width:100%;height:34px;border:none;border-bottom:1px solid var(--border);padding:0 12px;font-family:inherit;font-size:13px;font-weight:300;outline:none;}
+  .picker-opt{padding:9px 12px;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;}
+  .picker-opt:hover{background:var(--bg);}
+  .picker-opt .sub{font-size:12px;color:var(--muted);font-weight:300;}
+  .picker-opt.taken{color:#C6CAD2;cursor:not-allowed;}
+  .picker-foot{padding:9px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--navy);cursor:pointer;}
+
+  /* camera summary */
+  .cams{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .chip{font-size:12px;font-weight:300;padding:3px 9px;border-radius:12px;background:var(--accordion);color:var(--navy);}
+  .chip.off{background:transparent;border:1px dashed var(--check-off);color:var(--muted);}
+  .btn-link{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--navy);color:var(--navy);font-family:inherit;font-size:13px;font-weight:500;height:32px;padding:0 14px;border-radius:5px;cursor:pointer;margin-left:auto;}
+  .btn-link:hover{background:#EEF1F8;}
+
+  /* multiple camera providers */
+  .cam-row{border:1px solid var(--border);border-radius:5px;padding:16px 18px 0;margin-bottom:16px;}
+  .cam-row-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);margin-bottom:14px;}
+  .icon-btn{border:none;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px;}
+  .icon-btn:hover{color:var(--error);}
+  .add-link{border:none;background:none;font-family:inherit;font-size:13px;font-weight:500;color:var(--navy);cursor:pointer;padding:0;margin:0 0 10px;}
+  .add-link:hover{text-decoration:underline;}
+
+  /* alert banners — 3px left border, tinted bg */
+  .alert{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;padding:10px 14px;border-left:3px solid;border-radius:0 5px 5px 0;margin:-10px 0 24px;}
+  .alert.warn{border-color:var(--warn);background:rgba(217,154,0,.09);color:#6b4d00;}
+  .alert.info{border-color:var(--info);background:rgba(0,102,166,.08);color:#0b3e63;}
+
+  .save-bar{max-width:1400px;margin:8px auto 0;}
+  .btn-primary{height:36px;padding:0 30px;border:none;border-radius:5px;background:var(--navy);color:#fff;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;}
+  .btn-secondary{height:34px;padding:0 20px;border:1px solid var(--navy);border-radius:5px;background:transparent;color:var(--navy);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;}
+
+  /* modal — 480px, 8px radius, header/footer borders */
+  .overlay{position:fixed;inset:0;background:rgba(36,40,51,.45);display:none;align-items:center;justify-content:center;z-index:100;}
+  .overlay.open{display:flex;}
+  .modal{width:480px;max-width:95vw;background:#fff;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.2);}
+  .m-head{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--border);}
+  .m-head h2{font-size:18px;font-weight:600;color:var(--navy);}
+  .m-x{border:none;background:none;font-size:22px;color:var(--muted);cursor:pointer;}
+  .m-body{padding:20px 24px;}
+  .m-sub{font-size:12px;color:#6B7280;margin-bottom:14px;line-height:1.45;}
+  .m-table{width:100%;border-collapse:collapse;}
+  .m-table th{font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;text-align:left;padding:0 6px 8px;border-bottom:1px solid var(--border);}
+  .m-table td{padding:8px 6px;border-bottom:1px solid var(--bg);font-size:13px;}
+  .m-table input[type=text]{width:100%;height:32px;border:1px solid var(--border);border-radius:5px;padding:0 8px;font-family:inherit;font-size:13px;outline:none;}
+  .m-table input[type=text]:focus{border-color:var(--navy);}
+  .m-foot{display:flex;justify-content:flex-end;gap:12px;padding:15px 24px;border-top:1px solid var(--border);}
+
+  /* mock notes (not product) */
+  .notes{max-width:1400px;margin:40px auto 60px;padding:0 48px;display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+  .note-card{background:#fff;border:1px solid var(--border);border-radius:5px;padding:20px 24px;font-size:13px;line-height:1.55;}
+  .note-card h3{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
+  .note-card ol,.note-card ul{padding-left:18px;}
+  .note-card li{margin-bottom:6px;}
+  .note-card code{font-size:11.5px;background:var(--bg);padding:1px 4px;border-radius:3px;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<!-- ═══ MOCK TOOLBAR (not product) ═══ -->
+<div class="mock-bar">
+  <strong>MOCK v6 · Vehicle device configuration cleanup · Howen</strong>
+  <div class="seg" role="tablist">
+    <button id="mock-view-current" onclick="setView('current')">Current</button>
+    <button id="mock-view-proposed" class="active" onclick="setView('proposed')">Proposed</button>
+  </div>
+  <span id="scenario-wrap">Scenario:
+    <select id="mock-scenario" onchange="applyScenario(this.value)">
+      <option value="samsara">Samsara telematics + Samsara dashcams</option>
+      <option value="geotab-howen">Geotab telematics + Howen cameras</option>
+      <option value="geotab-samsara">Geotab telematics + Samsara cameras</option>
+      <option value="samsara-other-device">Samsara telematics + Samsara cameras on another device</option>
+      <option value="samsara-howen">Samsara telematics + Howen and Samsara cameras</option>
+      <option value="howen-only">No telematics, Howen cameras only</option>
+      <option value="app-only">No telematics, no cameras</option>
+    </select>
+  </span>
+</div>
+
+<!-- ═══ APP CHROME ═══ -->
+<nav class="topnav">
+  <div class="logo">⬡ Routeware</div>
+  <span class="navlink">DISPATCH</span><span class="navlink">CUSTOMERS</span>
+  <span class="navlink active">FLEET</span><span class="navlink">INSIGHTS</span>
+</nav>
+<nav class="subnav">
+  <span class="sublink active">Vehicles</span><span class="sublink">Resources</span><span class="sublink">Containers</span>
+  <span class="sublink">Facilities</span><span class="sublink">Geo-Fences</span><span class="sublink">Alerts</span>
+</nav>
+
+<div class="page-head">
+  <span class="back">&#8592;</span>
+  <h1>Edit Vehicle</h1>
+</div>
+
+<div class="panel">
+  <div class="grid">
+
+    <!-- ═══ LEFT COLUMN — unchanged ═══ -->
+    <div>
+      <div class="field"><label class="label">Vehicle Name</label><input class="u-input" id="fleet-vehicle-name" value="ASL100"></div>
+      <div class="field"><label class="label">Vehicle Type</label>
+        <select class="u-select" id="fleet-vehicle-type"><option>Residential</option><option>Front Load</option><option>Roll Off</option><option>Snow Plow</option></select></div>
+      <div class="field"><label class="label">Vehicle Subtype</label>
+        <select class="u-select" id="fleet-vehicle-subtype"><option>Side Load</option><option>Rear Load</option></select></div>
+      <div class="field"><label class="cb"><input type="checkbox" id="fleet-vehicle-active" checked><span class="box"></span>Active</label></div>
+      <div class="field"><label class="label">Service Status</label>
+        <select class="u-select" id="fleet-vehicle-service-status"><option>Available</option><option>Out of Service</option><option>In Maintenance</option></select></div>
+      <div class="field"><label class="label">Operational Facility</label>
+        <select class="u-select" id="fleet-vehicle-facility"><option>St. Catharines Waste Hauler Yard</option><option>Niagara Falls Yard</option></select></div>
+      <div class="field"><label class="label">Empty Vehicle Unit Of Measure</label>
+        <select class="u-select" id="fleet-vehicle-uom"><option>lbs</option><option>kg</option></select></div>
+      <div class="field"><label class="label">Empty Vehicle Weight</label><input class="u-input" id="fleet-vehicle-empty-weight" type="number" placeholder="Enter weight"></div>
+      <div class="field"><label class="label">Servicing Side</label>
+        <select class="u-select" id="fleet-vehicle-servicing-side"><option>Right</option><option>Left</option><option>Dual</option></select></div>
+      <div class="field"><label class="label">Confirmation Mode</label>
+        <select class="u-select" id="fleet-vehicle-confirmation-mode"><option>Trapezoid</option><option>Rectangle</option><option>None</option></select></div>
+      <!-- Container Color: position on the live page not verified; shown here in Current view only -->
+      <div class="field to-remove view-current">
+        <label class="label">Container Color <span class="rm-tag">Removed</span></label>
+        <select class="u-select" disabled><option>Green</option></select>
+      </div>
+    </div>
+
+    <!-- ═══ RIGHT COLUMN — CURRENT ═══ -->
+    <div class="view-current hidden">
+      <div class="field to-remove">
+        <label class="label">Device Type <span class="rm-tag">Removed</span></label>
+        <div class="cb-row">
+          <label class="cb"><input type="checkbox" checked><span class="box"></span>SmartCity App</label>
+          <label class="cb"><input type="checkbox" checked><span class="box"></span>Telematics Device</label>
+          <label class="cb"><input type="checkbox" checked><span class="box"></span>Vision AI</label>
+        </div>
+      </div>
+      <div class="field"><label class="label">Telematics Device ID</label><input class="u-input" value="GTK9-7DR-RRJ"></div>
+      <div class="field"><label class="label">Telematics Device Manufacturer</label>
+        <select class="u-select"><option>Samsara</option><option>Geotab</option><option>Verizon Connect</option></select></div>
+      <div class="field to-remove">
+        <label class="label">Surfsight Camera ID <span class="rm-tag">Removed</span></label>
+        <div class="with-icon"><input placeholder="Enter camera ID"><span class="ic">&#9881;</span></div>
+      </div>
+      <div class="field to-remove">
+        <label class="label">Vision AI Device Id <span class="rm-tag">Removed</span></label>
+        <div class="with-icon"><input placeholder="Enter device ID"><span class="ic">&#128065;</span></div>
+      </div>
+    </div>
+
+    <!-- ═══ RIGHT COLUMN — PROPOSED ═══ -->
+    <div class="view-proposed">
+
+      <!-- TELEMATICS -->
+      <p class="section-label first">Telematics <span class="new-tag">Updated</span></p>
+      <div class="field">
+        <label class="label">Telematics Provider</label>
+        <select class="u-select" id="fleet-vehicle-telematics-provider" onchange="onTelematicsChange()">
+          <option value="none">None</option>
+          <option value="samsara">Samsara</option>
+          <option value="geotab">Geotab</option>
+          <option value="motive">Motive</option>
+        </select>
+      </div>
+
+      <div class="field" id="tel-device-field">
+        <label class="label">Telematics Device</label>
+        <div class="picker">
+          <div class="picker-trigger" id="fleet-vehicle-telematics-device" onclick="togglePicker('tel')">
+            <span id="tel-device-value"><span class="ph">Select a device</span></span><span style="color:var(--muted);font-size:13px">&#9662;</span>
+          </div>
+          <div class="picker-panel" id="tel-panel">
+            <input class="picker-search" id="fleet-vehicle-telematics-device-search" placeholder="Search by name or ID" oninput="renderPicker('tel')">
+            <div id="tel-opts"></div>
+            <div class="picker-foot" id="fleet-vehicle-telematics-device-manual" onclick="manualEntry('tel')">Can't find it? Enter the device ID</div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- CAMERAS -->
+      <p class="section-label">Cameras <span class="new-tag">Updated</span></p>
+      <div class="alert warn hidden" id="cam-reset-alert"><span>&#9888;</span><span id="cam-reset-text"></span></div>
+      <div id="cam-rows-container"></div>
+      <button class="add-link hidden" id="fleet-vehicle-add-camera-provider-button" onclick="addCamRow()">+ Add another camera provider</button>
+      <p class="help" id="cam-provider-help"></p>
+    </div>
+  </div>
+
+  <div class="save-bar">
+    <button class="btn-primary" id="fleet-vehicle-save-button" onclick="alert('Mock only — nothing is saved.')">Save</button>
+  </div>
+</div>
+
+<!-- ═══ CONFIGURE CAMERAS MODAL ═══ -->
+<div class="overlay" id="cam-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal" role="dialog" aria-labelledby="cam-modal-title">
+    <div class="m-head"><h2 id="cam-modal-title">Configure Cameras</h2><button class="m-x" id="fleet-camera-modal-close" onclick="closeModal()">×</button></div>
+    <div class="m-body">
+      <p class="m-sub" id="cam-modal-sub"></p>
+      <table class="m-table">
+        <thead><tr><th style="width:36px">On</th><th>Channel</th><th>Name shown to users</th></tr></thead>
+        <tbody id="cam-rows"></tbody>
+      </table>
+    </div>
+    <div class="m-foot">
+      <button class="btn-secondary" id="fleet-camera-modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" id="fleet-camera-modal-save" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MOCK NOTES (not product) ═══ -->
+<div class="notes">
+  <div class="note-card">
+    <h3>What changes</h3>
+    <ul>
+      <li><strong>Removed:</strong> Surfsight Camera ID, Vision AI Device ID, Container Color (Working Roadmap meeting, 17 Nov), and all three Device Type checkboxes at the top, SmartCity App included (Jared, Three Amigos, 30 Nov).</li>
+      <li><strong>Telematics:</strong> pick a provider, then pick the device from the list SmartCity already holds for that provider, instead of typing an ID.</li>
+      <li><strong>Cameras:</strong> any camera provider works with any telematics provider (Fred Harris, 24 Nov). Each camera provider has its own device. When the camera provider is the same as the telematics provider, the camera device starts as the telematics device and the admin can change it. If the admin picks a different device, a warning shows (Ryan, 30 Nov). Saving is still allowed.</li>
+      <li><strong>More than one camera provider</strong> (confirmed by Heather and Paulo, 3 Dec): "+ Add another camera provider" adds a second row, e.g. Howen plus Samsara dashcams on one vehicle. Each row has its own device, camera list and Configure cameras window. A provider can be added once per vehicle; the link hides when none are left.</li>
+      <li><strong>Configure cameras:</strong> one button per camera provider, beside that provider's camera list. It replaces the gear icons beside Surfsight Camera ID and Vision AI Device ID, including the Howen entry point in SCP-4897.</li>
+      <li><strong>Next iteration, not this one:</strong> a customer's named camera list (for example Hopper, Left, Forward), matching each vehicle's camera slots to those names, and a default matching per vendor. These follow the camera configuration in Routeware Admin.</li>
+    </ul>
+  </div>
+  <div class="note-card">
+    <h3>Open questions</h3>
+    <ol>
+      <li><strong>Jared:</strong> which providers can populate the device picker from the telematics database today? Is a manual-entry fallback needed for all of them?</li>
+      <li><strong>Ryan:</strong> is any customer still on Surfsight? If yes, Surfsight becomes a Camera Provider option, not a field.</li>
+      <li><strong>Container Color:</strong> confirm nothing reads it (mobile app, reports, imports) before removal. Its position on the live page isn't verified in this mock.</li>
+      <li><strong>Migration:</strong> existing Vision AI Device IDs and Surfsight IDs map to Camera Provider + device on release, or get cleared?</li>
+      <li>Does the vehicle import template drop the removed columns in the same release?</li>
+      <li><strong>Jared with Felipe:</strong> what does Howen expose for cameras? Felipe's questions to Fred are unanswered.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+const DEVICES = {
+  samsara:[{n:'ASL100 Gateway',id:'GTK9-7DR-RRJ',s:'Last seen 3 min ago'},{n:'ASL101 Gateway',id:'GH2M-44P-ZQ1',s:'Last seen 1 h ago',taken:'ASL101'},{n:'Spare VG54',id:'GX7T-91A-LM0',s:'Never reported'}],
+  geotab:[{n:'GO9 · 1121',id:'G9-1121-88A',s:'Last seen 8 min ago'},{n:'GO9 · 1122',id:'G9-1122-02C',s:'Last seen 2 d ago'}],
+  motive:[{n:'Vehicle Gateway 3',id:'MTV-30-5512',s:'Last seen 12 min ago'}],
+  howen:[{n:'Hero-ME41',id:'HW-8C4A2B1D3F',s:'4 channels · online'},{n:'Hero-ME41',id:'HW-8C4A2B9911',s:'4 channels · offline 3 d',taken:'ASL207'},{n:'Hero-ME31',id:'HW-77B0C1E2A4',s:'2 channels · online'}],
+};
+const CAMS = {
+  samsara:[{ch:'Road facing',a:'Road Facing',on:true},{ch:'Driver facing',a:'Driver Facing',on:true},{ch:'Aux 1',a:'Left Side',on:true},{ch:'Aux 2',a:'Right Side',on:true},{ch:'Aux 3',a:'Rear',on:true},{ch:'Aux 4',a:'Hopper',on:false}],
+  motive:[{ch:'Road facing',a:'Road Facing',on:true},{ch:'Driver facing',a:'Driver Facing',on:false}],
+  howen:[{ch:'CH1',a:'Front',on:true},{ch:'CH2',a:'Rear',on:true},{ch:'CH3',a:'Driver',on:true},{ch:'CH4',a:'Hopper',on:false}],
+};
+const NAMES = {samsara:'Samsara',geotab:'Geotab',motive:'Motive',howen:'Howen'};
+const CAM_PROVIDERS = ['samsara','motive','howen'];
+const RIDES_ON_TELEMATICS = ['samsara','motive'];
+const $ = id => document.getElementById(id);
+
+let telDevice = null;
+// Each row: {provider:'none'|''|'samsara'|'motive'|'howen', device:null|{n,id,s}, cams:[...]}
+let rows = [{provider:'none', device:null, cams:[]}];
+let modalRow = null;
+
+const tel = () => $('fleet-vehicle-telematics-provider').value;
+const isSet = p => p && p !== 'none';
+
+function setView(v){
+  $('mock-view-current').classList.toggle('active', v==='current');
+  $('mock-view-proposed').classList.toggle('active', v==='proposed');
+  document.querySelectorAll('.view-current').forEach(e=>e.classList.toggle('hidden', v!=='current'));
+  document.querySelectorAll('.view-proposed').forEach(e=>e.classList.toggle('hidden', v!=='proposed'));
+  $('scenario-wrap').classList.toggle('hidden', v!=='proposed');
+}
+
+/* ── Telematics ── */
+function onTelematicsChange(){
+  const t = tel();
+  $('tel-device-field').classList.toggle('hidden', t==='none');
+  telDevice = null; renderValue('tel');
+
+  renderCams();
+}
+
+/* ── Camera provider rows ── */
+function allowed(p, i){
+  return !rows.some((r,j) => j!==i && r.provider===p);
+}
+function available(i){ return CAM_PROVIDERS.filter(p => allowed(p, i)); }
+
+function renderCams(){
+  const multi = rows.length > 1;
+  $('cam-rows-container').innerHTML = rows.map((r,i) => {
+    const first = multi ? `<option value="" ${r.provider===''?'selected':''} disabled>Select a provider</option>`
+                        : `<option value="none" ${r.provider==='none'?'selected':''}>None</option>`;
+    const opts = CAM_PROVIDERS.map(p => {
+      const label = NAMES[p];
+      const used = rows.some((o,j)=>j!==i && o.provider===p);
+      const why = used ? ' — already added' : '';
+      return `<option value="${p}" ${r.provider===p?'selected':''} ${allowed(p,i)||r.provider===p?'':'disabled'}>${label}${why}</option>`;
+    }).join('');
+    const help = '';
+    const needsPicker = isSet(r.provider);
+    const picker = needsPicker ? `
+      <div class="field">
+        <label class="label">${NAMES[r.provider]} Device</label>
+        <div class="picker">
+          <div class="picker-trigger" id="fleet-vehicle-camera-device-${i}" onclick="togglePicker('cam${i}')">
+            <span id="cam${i}-device-value"></span><span style="color:var(--muted);font-size:13px">&#9662;</span>
+          </div>
+          <div class="picker-panel" id="cam${i}-panel">
+            <input class="picker-search" id="fleet-vehicle-camera-device-search-${i}" placeholder="Search by name or ID" oninput="renderPicker('cam${i}')">
+            <div id="cam${i}-opts"></div>
+            <div class="picker-foot" id="fleet-vehicle-camera-device-manual-${i}" onclick="manualEntry('cam${i}')">Can't find it? Enter the device ID</div>
+          </div>
+        </div>
+      </div>` : '';
+    const differs = RIDES_ON_TELEMATICS.includes(r.provider) && r.provider===tel() && telDevice && r.device && r.device.id!==telDevice.id;
+    const warn = differs ? `
+      <div class="alert warn" id="fleet-vehicle-camera-device-warning-${i}"><span>&#9888;</span><span>These cameras use a different ${NAMES[r.provider]} device (${r.device.id}) from the telematics device (${telDevice.id}). Check this is right before you save.</span></div>` : '';
+    const camList = isSet(r.provider) ? `
+      <div class="field">
+        <label class="label">Cameras${multi?' from '+NAMES[r.provider]:' on this vehicle'}</label>
+        <div class="cams">
+          <span class="cams">${r.cams.map(x=>`<span class="chip ${x.on?'':'off'}">${x.a}${x.on?'':' · off'}</span>`).join('')}</span>
+          <button class="btn-link" id="fleet-vehicle-configure-cameras-button-${i}" onclick="openModal(${i})">&#9881; Configure cameras</button>
+        </div>
+      </div>` : '';
+    const head = multi ? `<div class="cam-row-head"><span>Camera provider ${i+1}</span>
+        <button class="icon-btn" id="fleet-vehicle-camera-provider-remove-${i}" title="Remove this camera provider" onclick="removeCamRow(${i})">×</button></div>` : '';
+    return `<div class="${multi?'cam-row':''}">${head}
+      <div class="field">
+        <label class="label">Camera Provider</label>
+        <select class="u-select" id="fleet-vehicle-camera-provider-${i}" onchange="setProvider(${i}, this.value)">${first}${opts}</select>
+        ${help?`<p class="help">${help}</p>`:''}
+      </div>${picker}${warn}${camList}</div>`;
+  }).join('');
+  rows.forEach((r,i)=>{ if(document.getElementById('cam'+i+'-device-value')) renderValue('cam'+i); });
+
+  const last = rows[rows.length-1];
+  const canAdd = isSet(last.provider) && rows.length < CAM_PROVIDERS.length && available(-1).length > 0;
+  $('fleet-vehicle-add-camera-provider-button').classList.toggle('hidden', !canAdd);
+  $('cam-provider-help').textContent = '';
+}
+
+function setProvider(i, p){
+  // Same provider as telematics → preselect the telematics device; the admin can change it.
+  rows[i] = {provider:p, device: (p===tel() && telDevice) ? telDevice : null, cams: isSet(p) ? CAMS[p].map(c=>({...c})) : []};
+  $('cam-reset-alert').classList.add('hidden');
+  renderCams();
+}
+function addCamRow(){ rows.push({provider:'', device:null, cams:[]}); renderCams(); }
+function removeCamRow(i){
+  rows.splice(i,1);
+  if(rows.length===1 && rows[0].provider==='') rows[0].provider='none';
+  renderCams();
+}
+
+/* ── Device pickers (telematics + Howen rows) ── */
+function providerFor(k){ return k==='tel' ? tel() : rows[+k.slice(3)].provider; }
+function searchId(k){ return k==='tel' ? 'fleet-vehicle-telematics-device-search' : `fleet-vehicle-camera-device-search-${k.slice(3)}`; }
+function togglePicker(k){
+  const p = $(k+'-panel'); const open = !p.classList.contains('open');
+  document.querySelectorAll('.picker-panel').forEach(x=>x.classList.remove('open'));
+  if(open){ p.classList.add('open'); renderPicker(k); }
+}
+function renderPicker(k){
+  const q = $(searchId(k)).value.toLowerCase();
+  const list = (DEVICES[providerFor(k)]||[]).filter(d=>(d.n+d.id).toLowerCase().includes(q));
+  $(k+'-opts').innerHTML = list.length ? list.map(d => d.taken
+      ? `<div class="picker-opt taken"><span>${d.n} · ${d.id}</span><span class="sub">On ${d.taken}</span></div>`
+      : `<div class="picker-opt" onclick="pick('${k}','${d.id}')"><span>${d.n} · ${d.id}</span></div>`).join('')
+    : '<div class="picker-opt taken">No devices match</div>';
+}
+function pick(k,id){
+  const d = (DEVICES[providerFor(k)]||[]).find(x=>x.id===id) || {n:'Manual entry', id, s:''};
+  if(k==='tel') telDevice = d; else rows[+k.slice(3)].device = d;
+  if(k==='tel') renderValue('tel');
+  renderCams(); document.querySelectorAll('.picker-panel').forEach(x=>x.classList.remove('open'));
+}
+function manualEntry(k){
+  const id = prompt('Device ID');
+  if(id) pick(k,id.trim());
+}
+function renderValue(k){
+  const v = k==='tel' ? telDevice : rows[+k.slice(3)].device;
+  const el = $(k+'-device-value'); if(!el) return;
+  el.innerHTML = v ? `${v.n} · ${v.id}`
+                   : `<span class="ph">${k==='tel'?'Select a device':'Select a '+NAMES[providerFor(k)]+' device'}</span>`;
+}
+
+/* ── Configure cameras modal (scoped to one provider row) ── */
+function openModal(i){
+  modalRow = i; const r = rows[i];
+  $('cam-modal-title').textContent = `Configure Cameras · ${NAMES[r.provider]}`;
+  $('cam-modal-sub').textContent = r.provider==='howen'
+    ? 'Channels reported by the Howen device. Turn off channels with no camera attached and name the rest as drivers and office staff will see them.'
+    : `Cameras reported by the ${NAMES[r.provider]} device. Name them as drivers and office staff will see them.`;
+  $('cam-rows').innerHTML = r.cams.map((x,j)=>`
+    <tr><td><label class="cb"><input type="checkbox" id="fleet-camera-${j}-enabled" ${x.on?'checked':''}><span class="box"></span></label></td>
+        <td>${x.ch}</td><td><input type="text" id="fleet-camera-${j}-alias" value="${x.a}"></td></tr>`).join('');
+  $('cam-modal').classList.add('open');
+}
+function saveModal(){
+  rows[modalRow].cams.forEach((x,j)=>{ x.on=$(`fleet-camera-${j}-enabled`).checked; x.a=$(`fleet-camera-${j}-alias`).value; });
+  renderCams(); closeModal();
+}
+function closeModal(){ $('cam-modal').classList.remove('open'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+document.addEventListener('click',e=>{ if(!e.target.closest('.picker')) document.querySelectorAll('.picker-panel').forEach(x=>x.classList.remove('open')); });
+
+/* ── Scenarios (mock only) ── */
+function applyScenario(s){
+  const T=$('fleet-vehicle-telematics-provider');
+  const row = (p, devId) => {
+    const r = {provider:p, device:null, cams: isSet(p) ? CAMS[p].map(c=>({...c})) : []};
+    if(devId) r.device = DEVICES[p].find(d=>d.id===devId);
+    return r;
+  };
+  rows = [row('none')];
+  if(s==='samsara'){ T.value='samsara'; onTelematicsChange(); pick('tel','GTK9-7DR-RRJ'); rows=[row('samsara','GTK9-7DR-RRJ')]; }
+  if(s==='geotab-howen'){ T.value='geotab'; onTelematicsChange(); pick('tel','G9-1121-88A'); rows=[row('howen','HW-8C4A2B1D3F')]; }
+  if(s==='geotab-samsara'){ T.value='geotab'; onTelematicsChange(); pick('tel','G9-1121-88A'); rows=[row('samsara','GX7T-91A-LM0')]; }
+  if(s==='samsara-howen'){ T.value='samsara'; onTelematicsChange(); pick('tel','GTK9-7DR-RRJ'); rows=[row('howen','HW-8C4A2B1D3F'), row('samsara','GTK9-7DR-RRJ')]; }
+  if(s==='samsara-other-device'){ T.value='samsara'; onTelematicsChange(); pick('tel','GTK9-7DR-RRJ'); rows=[row('samsara','GX7T-91A-LM0')]; }
+  if(s==='howen-only'){ T.value='none'; onTelematicsChange(); rows=[row('howen','HW-8C4A2B1D3F')]; }
+  if(s==='app-only'){ T.value='none'; onTelematicsChange(); }
+  $('cam-reset-alert').classList.add('hidden');
+  renderCams();
+}
+
+setView('proposed');
+applyScenario('samsara-howen');
+$('mock-scenario').value = 'samsara-howen';
+</script>
+</body>
+</html>
