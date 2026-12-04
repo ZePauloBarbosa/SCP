@@ -12,6 +12,10 @@ v4 2026-12-02  Warning shows on every frequency when the date changes ("repeat w
                built routes keep the previous effective date. File renamed edit-service-effective-date.html.
 v5 2026-12-02  Line breaks between the warning's sentences.
 v6 2026-12-02  UK-only ticket: removed the US-only integration scenario and its lock reason.
+v7 2026-12-04  Integrations decide the lock, not region: no integrations or UK Address on = editable;
+               Esri on or billing on = read-only with the reason. Removed the Region control and
+               "Can't be changed in this region". Removed the amber underline on a changed date.
+               Save no longer adds an Update History row (not part of SCP-5346).
 -->
 <html lang="en">
 <head>
@@ -562,7 +566,6 @@ body { font-family: 'Montserrat', sans-serif; background: #FAFAFC; color: #24283
 .mock-row select { font-family:inherit; font-size:12px; padding:2px 6px; border:1px solid #F59E0B; border-radius:4px; background:#fff; color:#92400E; }
 .eff-date-input { width:100%; font-family:'Montserrat',sans-serif; font-size:13px; color:#242833; border:none; border-bottom:1px solid #E5E7EB; padding:0 0 6px; background:transparent; outline:none; }
 .eff-date-input:focus { border-bottom-color:#20315A; }
-.eff-date-input.changed { box-shadow:inset 0 -2px 0 #D97706; }
 .eff-guidance { font-size:10px; font-weight:300; color:#6B7280; margin-top:4px; line-height:1.4; }
 .eff-warning { display:none; margin-top:8px; background:rgba(217,119,6,0.08); border-left:3px solid #D97706; border-radius:0 4px 4px 0; padding:8px 10px; font-size:12px; color:#242833; line-height:1.45; }
 .eff-warning.show { display:block; }
@@ -600,9 +603,9 @@ body { font-family: 'Montserrat', sans-serif; background: #FAFAFC; color: #24283
 </div>
 <div class="mock-controls"><div class="mock-box">
   <strong>Mock controls (not part of the product).</strong> SCP-5346 — functional reference only; visuals must match the existing SmartCity Portal.
-  Pick a service in the "Service contract" list, then switch the scenario to see when the Service Effective Date can be edited.
+  Pick a service in the "Service contract" list, then switch integrations on and off to see when the Service Effective Date can be edited. Integrations decide the lock, not region: the same rules apply to UK, US and CA vendors.
   <div class="mock-row">
-    <label>Region <select id="mock-region" onchange="renderEff()"><option>UK</option><option>US</option></select></label>
+    <label><input type="checkbox" id="mock-esri" onchange="renderEff()"> Esri integration on</label>
     <label><input type="checkbox" id="mock-ukaddress" checked onchange="renderEff()"> UK Address integration on</label>
     <label><input type="checkbox" id="mock-billing" onchange="renderEff()"> Trade billing on</label>
   </div>
@@ -908,9 +911,9 @@ function renderContract(idx) {
 function selectContract(idx){ currentContract = idx; renderContract(idx); }
 function stepContract(dir){ var n = currentContract + dir; if (n>=0 && n<contracts.length){ currentContract = n; renderContract(n); } }
 
-// SCP-5346 lock rules: US region or Trade billing on => read-only. UK Address on => still editable.
+// SCP-5346 lock rules (any region): Esri on or billing on => read-only. No integrations or UK Address on => editable.
 function lockReason() {
-  if ($('mock-region').value === 'US') return 'Can’t be changed in this region.';
+  if ($('mock-esri').checked) return 'Can’t be changed while Esri is on.';
   if ($('mock-billing').checked) return 'Can’t be changed while billing is on.';
   return null;
 }
@@ -937,7 +940,6 @@ function renderEff() {
   var input = $('service-effective-date-input');
   var alternating = c.weeks > 1;
   var changed = !!input.value && input.value !== c.effDate;
-  input.classList.toggle('changed', changed);
 
   // Guidance: always shown for alternating frequencies
   $('service-effective-date-guidance').textContent = alternating
@@ -960,17 +962,6 @@ function saveService() {
   var c = contracts[currentContract];
   var input = $('service-effective-date-input');
   if (!lockReason() && input.value && input.value !== c.effDate) {
-    var tbody = document.querySelector('#sh-panel-update tbody');
-    if (tbody) {
-      var now = new Date();
-      var d = ('0'+(now.getMonth()+1)).slice(-2)+'/'+('0'+now.getDate()).slice(-2)+'/'+now.getFullYear();
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td><div style="font-size:12px;font-weight:500;color:#242833">'+d+'</div><div style="font-size:11px;color:#9CA3AF">Paulo B.</div></td>' +
-        '<td><div style="font-size:12px;font-weight:600;color:#242833">EFFECTIVE DATE CHANGE</div><div style="font-size:11px;color:#9CA3AF">Paulo B.</div></td>' +
-        '<td><div style="font-size:12px;color:#242833"><span style="color:#9CA3AF;text-decoration:line-through">'+fmt(c.effDate)+'</span> → '+fmt(input.value)+'</div><div style="font-size:11px;color:#9CA3AF">—</div></td>' +
-        '<td><div style="font-size:12px;color:#242833">'+c.freq+'</div></td><td colspan="8" style="color:#9CA3AF">—</td>';
-      tbody.insertBefore(tr, tbody.firstChild);
-    }
     c.effDate = input.value;
   }
   $('saved-toast').classList.add('show');
