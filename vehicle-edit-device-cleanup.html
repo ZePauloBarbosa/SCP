@@ -18,12 +18,17 @@ v7 · 2026-12-03 · Rebuilt on @routeware/ui (routeware-design-system@6614ba6) t
      be cleared. The separate Cameras section, the second camera provider and the different-device warning are
      removed: for Samsara and Motive (and Howen, pending confirmation) the cameras sit on the selected device and
      Configure cameras appears under it.
+v8 · 2026-12-07 · Paulo, 7 Dec: once a device is picked, two Switches (DS Switch, size md) say what SmartCity
+     uses it for: Telematics and Cameras. Either can be off. With Cameras off, the camera list and Configure cameras
+     hide. With both off, a warning Alert asks you to turn one on or clear the device. Geotab's Cameras switch is
+     disabled while the Geotab camera question is open. New scenarios: cameras only, telematics only.
+     Tokens checked against routeware-design-system@e81af01 (token files unchanged since 6614ba6).
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Edit Vehicle — Device configuration cleanup · SCP Mock v7</title>
+<title>Edit Vehicle — Device configuration cleanup · SCP Mock v8</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/ds-tokens.css">
 <style>
@@ -49,6 +54,20 @@ v7 · 2026-12-03 · Rebuilt on @routeware/ui (routeware-design-system@6614ba6) t
   .ds-switch__track::after{content:'';position:absolute;left:var(--ds-space-half);top:var(--ds-space-half);width:calc(var(--ds-icon-size-md) - var(--ds-space-half) * 2);height:calc(var(--ds-icon-size-md) - var(--ds-space-half) * 2);border-radius:var(--ds-radius-circle);background:var(--ds-color-surface);box-shadow:var(--ds-shadow-sm);transition:transform var(--ds-motion-duration-base) var(--ds-motion-easing-standard);}
   .ds-switch__track[aria-checked="true"]{background:var(--ds-color-primary);}
   .ds-switch__track[aria-checked="true"]::after{transform:translateX(calc(var(--ds-icon-size-md) * 0.8));}
+  /* Switch size md (product controls) + states from Switch.styles.ts */
+  .ds-switch--md .ds-switch__track{height:var(--ds-icon-size-lg);width:calc(var(--ds-icon-size-lg) * 1.8);}
+  .ds-switch--md .ds-switch__track::after{width:calc(var(--ds-icon-size-lg) - var(--ds-space-half) * 2);height:calc(var(--ds-icon-size-lg) - var(--ds-space-half) * 2);}
+  .ds-switch--md .ds-switch__track[aria-checked="true"]::after{transform:translateX(calc(var(--ds-icon-size-lg) * 0.8));}
+  .ds-switch--md label{font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);cursor:pointer;}
+  .ds-switch__track:hover:not(:disabled){background:var(--ds-color-text-muted);}
+  .ds-switch__track[aria-checked="true"]:hover:not(:disabled){background:var(--ds-color-primary-hover);}
+  .ds-switch__track:disabled{cursor:not-allowed;opacity:var(--ds-opacity-disabled);}
+  .ds-switch--disabled{color:var(--ds-color-text-disabled);}
+  .ds-switch--disabled label{cursor:not-allowed;}
+  .ds-switch__track:focus-visible{outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:var(--ds-space-half);}
+  .switch-list{display:flex;flex-direction:column;gap:var(--ds-space-3);}
+  .switch-item{display:flex;flex-direction:column;gap:var(--ds-space-half);}
+  .switch-item .ds-form-field__helper{padding-left:calc(var(--ds-icon-size-lg) * 1.8 + var(--ds-space-2));}
   body.hide-update-tags .update-tag{display:none;}
 
   /* ── App shell: legacy kit (no DS component), nearest tokens ── */
@@ -143,6 +162,8 @@ v7 · 2026-12-03 · Rebuilt on @routeware/ui (routeware-design-system@6614ba6) t
   .ds-alert{display:flex;align-items:flex-start;gap:var(--ds-space-2);border:var(--ds-border-width-thin) solid;border-left-width:var(--ds-space-half);border-radius:var(--ds-radius-md);padding:var(--ds-space-2) var(--ds-space-3);font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);}
   .ds-alert--soft.ds-alert--info{border-color:var(--ds-color-info);background:var(--ds-color-info-subtle);}
   .ds-alert__icon{color:var(--ds-color-info);padding-top:var(--ds-space-half);}
+  .ds-alert--soft.ds-alert--warning{border-color:var(--ds-color-warning);background:var(--ds-color-warning-subtle);}
+  .ds-alert--warning .ds-alert__icon{color:var(--ds-color-warning-strong);}
 
   /* Divider */
   .ds-divider{border:0;border-top:var(--ds-border-width-thin) solid var(--ds-color-border);margin:var(--ds-space-1) 0;}
@@ -189,14 +210,16 @@ v7 · 2026-12-03 · Rebuilt on @routeware/ui (routeware-design-system@6614ba6) t
 
 <!-- ═══ MOCK TOOLBAR (not product) ═══ -->
 <div class="mock-bar">
-  <strong>MOCK v7 · Edit Vehicle · device configuration cleanup</strong>
+  <strong>MOCK v8 · Edit Vehicle · device configuration cleanup</strong>
   <div class="ds-segmented" role="group" aria-label="Mock view">
     <button id="mock-view-current" aria-pressed="false" onclick="setView('current')">Current</button>
     <button id="mock-view-proposed" aria-pressed="true" onclick="setView('proposed')">Proposed</button>
   </div>
   <span id="scenario-wrap">Scenario:
     <select id="mock-scenario" onchange="applyScenario(this.value)">
-      <option value="samsara">Samsara device with cameras</option>
+      <option value="samsara">Samsara device, telematics and cameras</option>
+      <option value="samsara-cams">Samsara device, cameras only</option>
+      <option value="samsara-tele">Samsara device, telematics only</option>
       <option value="motive">Motive device with cameras</option>
       <option value="geotab">Geotab device</option>
       <option value="howen">Howen device with cameras</option>
@@ -309,7 +332,28 @@ v7 · 2026-12-03 · Rebuilt on @routeware/ui (routeware-design-system@6614ba6) t
           <p class="ds-form-field__helper" id="device-helper"></p>
         </div>
 
-        <!-- Cameras on the selected device: Samsara, Motive, Howen -->
+        <!-- What SmartCity uses the device for: two DS Switches, size md -->
+        <div class="ds-form-field" id="usage-field">
+          <span class="ds-form-field__label">Use this device for <span class="ds-badge ds-badge--sm ds-badge--soft ds-badge--info update-tag">New</span></span>
+          <div class="switch-list">
+            <div class="switch-item">
+              <span class="ds-switch ds-switch--md" id="telematics-switch-root"><button type="button" role="switch" aria-checked="true" class="ds-switch__track" id="fleet-vehicle-telematics-enabled" aria-describedby="telematics-helper" onclick="toggleUse('tele')"></button><label for="fleet-vehicle-telematics-enabled">Telematics</label></span>
+              <p class="ds-form-field__helper" id="telematics-helper">Location, speed and vehicle events from this device.</p>
+            </div>
+            <div class="switch-item">
+              <span class="ds-switch ds-switch--md" id="cameras-switch-root"><button type="button" role="switch" aria-checked="true" class="ds-switch__track" id="fleet-vehicle-cameras-enabled" aria-describedby="cameras-helper" onclick="toggleUse('cams')"></button><label for="fleet-vehicle-cameras-enabled">Cameras</label></span>
+              <p class="ds-form-field__helper" id="cameras-helper">Video and images from the cameras on this device.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alert tone="warning": both switches off -->
+        <div class="ds-alert ds-alert--soft ds-alert--warning hidden" role="status" id="fleet-vehicle-device-unused-alert">
+          <span class="ds-alert__icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2 1.5 13.5h13L8 2z"/><path d="M8 6.5v3.2M8 11.6v.1"/></svg></span>
+          <span>Telematics and Cameras are both off, so SmartCity uses nothing from this device. Turn one on, or clear the device.</span>
+        </div>
+
+        <!-- Cameras on the selected device: Samsara, Motive, Howen, when Cameras is on -->
         <div class="ds-form-field" id="cameras-field">
           <span class="ds-form-field__label">Cameras on this device</span>
           <div class="cams-row">
@@ -345,13 +389,16 @@ v7 · 2026-12-03 · Rebuilt on @routeware/ui (routeware-design-system@6614ba6) t
         <li><strong>The device list comes from the provider</strong> through the API key SmartCity holds for Samsara, Motive and Geotab. A device already on another vehicle shows greyed out with that vehicle's name and can't be picked: the admin removes it from the other vehicle first.</li>
         <li><strong>No typed device IDs.</strong> If a device isn't in the list, the API key doesn't have access to it, and the city raises the key's permissions. The device can be cleared from the vehicle with the × in the field.</li>
         <li><strong>Cameras live on the device.</strong> For Samsara and Motive the telematics device is the camera, so Configure cameras sits under the device. The separate Cameras section and the second camera provider are gone.</li>
+        <li><strong>Telematics and Cameras switches (v8, Paulo 7 Dec).</strong> Once a device is picked, two switches say what SmartCity uses it for. A vehicle can have telematics only, cameras only, or both. Both start on for a newly picked device. With Cameras off, the camera list and Configure cameras hide. With both off, a warning asks you to turn one on or clear the device; Save still works.</li>
       </ul>
     </div>
     <div class="note-card">
       <h3>Open questions</h3>
       <ol>
         <li><strong>Howen:</strong> priming didn't cover it. This mock lists Howen as a provider whose device carries cameras. Is that right, or does Howen need its own camera field alongside a telematics provider?</li>
-        <li><strong>Geotab:</strong> can a Geotab vehicle have cameras? Jared started on this ("unless it's Geotab…") and didn't finish. The mock shows no cameras for Geotab.</li>
+        <li><strong>Geotab:</strong> can a Geotab vehicle have cameras? Jared started on this ("unless it's Geotab…") and didn't finish. The mock shows the Cameras switch off and disabled for Geotab.</li>
+        <li><strong>Both switches off:</strong> the mock warns and still saves. Should Save be blocked instead?</li>
+        <li><strong>Existing vehicles:</strong> do vehicles set up before this change start with both switches on?</li>
         <li><strong>Manager view (Paulo):</strong> the right column is admin-only today. Check the page as a manager and decide what a manager can set once this ships.</li>
         <li><strong>Migration:</strong> existing typed device IDs that the provider's API doesn't return. Keep them shown, or clear them?</li>
         <li>Container Color: confirm nothing reads it (mobile app, reports, imports) before removal.</li>
@@ -375,6 +422,7 @@ v7 · 2026-12-03 · Rebuilt on @routeware/ui (routeware-design-system@6614ba6) t
       <ul>
         <li><code>fleet-vehicle-telematics-provider</code></li>
         <li><code>fleet-vehicle-telematics-device</code>, <code>fleet-vehicle-telematics-device-search</code>, <code>fleet-vehicle-telematics-device-clear</code></li>
+        <li><code>fleet-vehicle-telematics-enabled</code>, <code>fleet-vehicle-cameras-enabled</code>, <code>fleet-vehicle-device-unused-alert</code></li>
         <li><code>fleet-vehicle-configure-cameras-button</code></li>
         <li><code>fleet-vehicle-wastevision-device-id</code></li>
         <li><code>fleet-camera-dialog-close</code>, <code>fleet-camera-dialog-cancel</code>, <code>fleet-camera-dialog-save</code>, <code>fleet-camera-{n}-enabled</code>, <code>fleet-camera-{n}-name</code></li>
@@ -427,6 +475,7 @@ const $ = id => document.getElementById(id);
 
 let device = null;
 let cams = [];
+let useTele = true, useCams = true;
 const provider = () => $('fleet-vehicle-telematics-provider').value;
 
 function setView(v){
@@ -443,7 +492,7 @@ function toggleTags(btn){
 }
 
 function onProviderChange(){
-  device = null;
+  device = null; useTele = true; useCams = HAS_CAMERAS.includes(provider());
   cams = HAS_CAMERAS.includes(provider()) ? CAMS[provider()].map(c=>({...c})) : [];
   closeMenu(); render();
 }
@@ -457,14 +506,30 @@ function render(){
     $('fleet-vehicle-telematics-device-clear').classList.toggle('hidden', !device);
     $('device-helper').textContent = `Devices come from your ${NAMES[p]} account. If a device is missing, the ${NAMES[p]} API key SmartCity uses doesn't have access to it. Ask your ${NAMES[p]} administrator to widen the key's permissions.`;
   }
-  const showCams = set && device && HAS_CAMERAS.includes(p);
+  const camCapable = HAS_CAMERAS.includes(p);
+  const camsOn = camCapable && useCams;
+  // Usage switches appear once a device is picked
+  $('usage-field').classList.toggle('hidden', !(set && device));
+  setSwitch('fleet-vehicle-telematics-enabled', useTele, false);
+  setSwitch('fleet-vehicle-cameras-enabled', camsOn, !camCapable);
+  $('cameras-switch-root').classList.toggle('ds-switch--disabled', !camCapable);
+  $('cameras-helper').textContent = camCapable
+    ? 'Video and images from the cameras on this device.'
+    : `${NAMES[p] || ''} devices don't carry cameras in SmartCity.`;
+  $('fleet-vehicle-device-unused-alert').classList.toggle('hidden', !(set && device && !useTele && !camsOn));
+  const showCams = set && device && camsOn;
   $('cameras-field').classList.toggle('hidden', !showCams);
   $('camera-badges').innerHTML = cams.map(c => c.on
     ? `<span class="ds-badge ds-badge--md ds-badge--soft ds-badge--neutral">${c.a}</span>`
     : `<span class="ds-badge ds-badge--md ds-badge--outline ds-badge--neutral">${c.a} · off</span>`).join('');
-  const note = set && device && !HAS_CAMERAS.includes(p) ? `${NAMES[p]} devices don't carry cameras in SmartCity.` : '';
-  $('no-cameras-note').textContent = note;
-  $('no-cameras-note').classList.toggle('hidden', !note);
+  $('no-cameras-note').textContent = '';
+  $('no-cameras-note').classList.add('hidden');
+}
+function setSwitch(id, on, disabled){ const b = $(id); b.setAttribute('aria-checked', on); b.disabled = disabled; }
+function toggleUse(which){
+  if(which==='tele') useTele = !useTele;
+  else if(HAS_CAMERAS.includes(provider())) useCams = !useCams;
+  render();
 }
 
 /* Select menu */
@@ -486,7 +551,7 @@ function renderMenu(){
       : `<div class="ds-select__option" role="option" aria-selected="${device&&device.id===d.id}" onclick="event.stopPropagation();pick('${d.id}')"><span>${d.n} · ${d.id}</span></div>`).join('')
     : `<div class="ds-select__empty">No devices match</div>`;
 }
-function pick(id){ device = DEVICES[provider()].find(d=>d.id===id); closeMenu(); render(); }
+function pick(id){ device = DEVICES[provider()].find(d=>d.id===id); useTele = true; useCams = HAS_CAMERAS.includes(provider()); closeMenu(); render(); }
 function clearDevice(){ device = null; render(); }
 document.addEventListener('click', e => { if(!e.target.closest('.ds-select')) closeMenu(); });
 
@@ -511,11 +576,14 @@ document.addEventListener('keydown', e => { if(e.key==='Escape'){ closeDialog();
 /* Scenarios (mock only) */
 function applyScenario(s){
   const sel = $('fleet-vehicle-telematics-provider');
-  const map = {samsara:['samsara','GTK9-7DR-RRJ'], motive:['motive','MTV-30-5512'], geotab:['geotab','G9-1121-88A'], howen:['howen','HW-8C4A2B1D3F'], new:['none',null]};
-  const [p, id] = map[s];
+  // [provider, device id, telematics on, cameras on]
+  const map = {samsara:['samsara','GTK9-7DR-RRJ',true,true], 'samsara-cams':['samsara','GTK9-7DR-RRJ',false,true], 'samsara-tele':['samsara','GTK9-7DR-RRJ',true,false],
+    motive:['motive','MTV-30-5512',true,true], geotab:['geotab','G9-1121-88A',true,false], howen:['howen','HW-8C4A2B1D3F',true,true], new:['none',null,true,true]};
+  const [p, id, t, c] = map[s];
   sel.value = p; onProviderChange();
   if(id) device = DEVICES[p].find(d=>d.id===id);
-  $('fleet-vehicle-wastevision-device-id').value = s==='samsara' ? 'WV-00412' : '';
+  useTele = t; useCams = c;
+  $('fleet-vehicle-wastevision-device-id').value = s.startsWith('samsara') ? 'WV-00412' : '';
   render();
 }
 
