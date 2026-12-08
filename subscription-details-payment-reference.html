@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<!-- CHANGELOG
+2026-12-08 v1 — Subscription details: payment reference field for every type (SCP new FE ticket), AHP hides the single CRM reference (SCP-5485). Scenarios: Garden/AHP × new/existing, plus AHP with a legacy CRM reference value.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscription details — payment reference and CRM references</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ds-tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--ds-font-family-body);
+    font-size: var(--ds-font-size-md);
+    line-height: var(--ds-line-height-md);
+    color: var(--ds-color-text);
+    background: var(--ds-color-surface-muted);
+  }
+  .page { max-width: var(--ds-content-width-default); margin: 0 auto; padding: var(--ds-space-6) var(--ds-space-4); }
+  .mock-head h1 { font-size: var(--ds-font-size-xl); line-height: var(--ds-line-height-xl); font-weight: var(--ds-font-weight-semibold); margin: 0 0 var(--ds-space-1); }
+  .mock-head p { margin: 0 0 var(--ds-space-4); color: var(--ds-color-text-muted); font-size: var(--ds-font-size-sm); line-height: var(--ds-line-height-sm); }
+  .controls { display: flex; flex-wrap: wrap; gap: var(--ds-space-4); align-items: center; margin-bottom: var(--ds-space-4); }
+  .controls .lbl { font-size: var(--ds-font-size-sm); font-weight: var(--ds-font-weight-medium); margin-right: var(--ds-space-2); }
+
+  /* SegmentedControl (mock-only scenario switcher) */
+  .ds-segmented { display: inline-flex; border: var(--ds-border-width-thin) solid var(--ds-color-border-strong); border-radius: var(--ds-radius-md); overflow: hidden; background: var(--ds-color-surface); }
+  .ds-segmented button { font: inherit; font-size: var(--ds-font-size-sm); height: var(--ds-control-height-sm); padding: 0 var(--ds-space-3); border: 0; background: transparent; color: var(--ds-color-text); cursor: pointer; }
+  .ds-segmented button + button { border-left: var(--ds-border-width-thin) solid var(--ds-color-border); }
+  .ds-segmented button[aria-pressed="true"] { background: var(--ds-color-primary); color: var(--ds-color-primary-contrast); }
+  .ds-segmented button:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus); outline-offset: calc(var(--ds-space-half) * -1); }
+
+  .layout { display: grid; grid-template-columns: 1fr 300px; gap: var(--ds-space-4); align-items: start; }
+  .panel { background: var(--ds-color-surface); border-radius: var(--ds-radius-md); box-shadow: var(--ds-shadow-sm); padding: var(--ds-space-4); }
+  .ds-heading { font-size: var(--ds-font-size-lg); line-height: var(--ds-line-height-lg); font-weight: var(--ds-font-weight-medium); margin: 0 0 var(--ds-space-3); }
+
+  /* Grid: 12 columns, 3/12 per field, matching the live form */
+  .ds-grid { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--ds-space-4); row-gap: var(--ds-space-3); }
+  .ds-grid__item { grid-column: span 3; min-width: 0; }
+  .ds-grid__item--center { display: flex; align-items: center; padding-top: var(--ds-space-4); }
+  .row-break { grid-column: 1 / -1; height: 0; }
+
+  /* FormField + TextField (outline, md) */
+  .ds-formfield { display: flex; flex-direction: column; gap: var(--ds-space-1); }
+  .ds-formfield__label { font-size: var(--ds-font-size-sm); line-height: var(--ds-line-height-sm); font-weight: var(--ds-font-weight-medium); color: var(--ds-color-text); }
+  .ds-formfield__label .req { color: var(--ds-color-danger-strong); margin-left: var(--ds-space-half); }
+  .ds-formfield__label .opt { color: var(--ds-color-text-muted); font-weight: var(--ds-font-weight-normal); margin-left: var(--ds-space-1); }
+  .ds-formfield__helper { margin: 0; font-size: var(--ds-font-size-sm); line-height: var(--ds-line-height-sm); color: var(--ds-color-text-muted); }
+  .ds-input { display: flex; align-items: center; min-height: var(--ds-control-height-md); padding: 0 var(--ds-space-2); background: var(--ds-color-surface); border: var(--ds-border-width-thin) solid var(--ds-color-border-strong); border-radius: var(--ds-radius-md); }
+  .ds-input:hover { border-color: var(--ds-color-text); }
+  .ds-input:focus-within { border-color: var(--ds-color-primary); outline: var(--ds-border-width-thick) solid var(--ds-color-focus); outline-offset: var(--ds-space-half); }
+  .ds-input input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; font: inherit; font-size: var(--ds-font-size-md); color: inherit; outline: none; padding: 0; }
+  .ds-input input::placeholder { color: var(--ds-color-text-muted); }
+  .ds-input--disabled, .ds-input--disabled:hover { background: var(--ds-color-surface-muted); color: var(--ds-color-text-disabled); border-color: var(--ds-color-border-strong); cursor: not-allowed; }
+  .ds-input--disabled input { cursor: not-allowed; }
+  .ds-input--readonly { background: var(--ds-color-surface-subtle); }
+
+  /* Checkbox (square, md, label at the start) */
+  .ds-checkbox { display: inline-flex; flex-direction: row-reverse; align-items: flex-start; gap: var(--ds-space-2); font-size: var(--ds-font-size-md); line-height: var(--ds-line-height-md); cursor: pointer; }
+  .ds-checkbox input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .ds-checkbox__box { width: var(--ds-icon-size-md); height: var(--ds-icon-size-md); margin-top: calc((var(--ds-line-height-md) - var(--ds-icon-size-md)) / 2); border: var(--ds-border-width-thin) solid var(--ds-color-border-strong); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface); display: inline-flex; align-items: center; justify-content: center; color: var(--ds-color-primary-contrast); }
+  .ds-checkbox input:checked + .ds-checkbox__box { background: var(--ds-color-primary); border-color: var(--ds-color-primary); }
+  .ds-checkbox input:focus-visible + .ds-checkbox__box { outline: var(--ds-border-width-thick) solid var(--ds-color-focus); outline-offset: var(--ds-space-half); }
+  .ds-checkbox input:disabled + .ds-checkbox__box { background: var(--ds-color-surface-muted); border-color: var(--ds-color-border); }
+  .ds-checkbox input:checked:disabled + .ds-checkbox__box { background: var(--ds-color-text-disabled); border-color: var(--ds-color-text-disabled); }
+  .ds-checkbox svg { width: 80%; height: 80%; display: none; }
+  .ds-checkbox input:checked + .ds-checkbox__box svg { display: block; }
+  .ds-checkbox--disabled { color: var(--ds-color-text-disabled); cursor: not-allowed; }
+
+  /* Annotations (mock-only) */
+  .notes { background: var(--ds-color-surface); border-radius: var(--ds-radius-md); box-shadow: var(--ds-shadow-sm); padding: var(--ds-space-4); font-size: var(--ds-font-size-sm); line-height: var(--ds-line-height-sm); }
+  .notes h2 { font-size: var(--ds-font-size-md); line-height: var(--ds-line-height-md); font-weight: var(--ds-font-weight-semibold); margin: 0 0 var(--ds-space-2); }
+  .notes ul { margin: 0; padding-left: var(--ds-space-4); }
+  .notes li + li { margin-top: var(--ds-space-2); }
+  .tag { display: inline-block; font-size: var(--ds-font-size-xs); line-height: var(--ds-line-height-xs); font-weight: var(--ds-font-weight-medium); padding: 0 var(--ds-space-1); border-radius: var(--ds-radius-pill); }
+  .tag--new { background: var(--ds-color-success-subtle); color: var(--ds-color-success-strong); }
+  .tag--changed { background: var(--ds-color-info-subtle); color: var(--ds-color-info-strong); }
+  .hl { box-shadow: 0 0 0 var(--ds-border-width-thick) var(--ds-color-success); border-radius: var(--ds-radius-md); }
+  .ids { margin-top: var(--ds-space-3); font-family: var(--ds-font-family-mono); font-size: var(--ds-font-size-xs); line-height: var(--ds-line-height-xs); color: var(--ds-color-text-muted); }
+  [hidden] { display: none !important; }
+  @media (max-width: 992px) { .layout { grid-template-columns: 1fr; } .ds-grid__item { grid-column: span 6; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="mock-head">
+    <h1>Subscription details: payment reference and CRM references</h1>
+    <p>Add or edit service → subscription service. Functional reference only. Fields outside the Subscription details section are unchanged and not shown.</p>
+  </div>
+
+  <div class="controls">
+    <div><span class="lbl">Subscription type</span>
+      <div class="ds-segmented" role="group" aria-label="Subscription type">
+        <button type="button" id="mock-type-garden" aria-pressed="true" data-type="garden">Garden</button>
+        <button type="button" id="mock-type-ahp" aria-pressed="false" data-type="ahp">AHP</button>
+      </div>
+    </div>
+    <div><span class="lbl">Subscription</span>
+      <div class="ds-segmented" role="group" aria-label="Subscription state">
+        <button type="button" id="mock-state-new" aria-pressed="true" data-state="new">New</button>
+        <button type="button" id="mock-state-existing" aria-pressed="false" data-state="existing">Existing</button>
+        <button type="button" id="mock-state-legacy" aria-pressed="false" data-state="legacy" hidden>Existing, has a CRM reference</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="subscription-details-heading">
+      <h2 class="ds-heading" id="subscription-details-heading">Subscription details</h2>
+      <div class="ds-grid">
+
+        <div class="ds-grid__item" data-field="crm">
+          <div class="ds-formfield">
+            <label class="ds-formfield__label" for="subscription-crm-reference">CRM reference<span class="req" aria-hidden="true">*</span></label>
+            <div class="ds-input"><input id="subscription-crm-reference" value="CRM-448120"></div>
+          </div>
+        </div>
+        <div class="ds-grid__item">
+          <div class="ds-formfield">
+            <label class="ds-formfield__label" for="subscription-full-name">Full name<span class="req" aria-hidden="true">*</span></label>
+            <div class="ds-input"><input id="subscription-full-name" value="Alex Morgan"></div>
+          </div>
+        </div>
+        <div class="ds-grid__item">
+          <div class="ds-formfield">
+            <label class="ds-formfield__label" for="subscription-email">Email<span class="req" aria-hidden="true">*</span></label>
+            <div class="ds-input"><input id="subscription-email" value="alex.morgan@example.com"></div>
+          </div>
+        </div>
+        <div class="ds-grid__item">
+          <div class="ds-formfield">
+            <label class="ds-formfield__label" for="subscription-phone">Phone<span class="req" aria-hidden="true">*</span></label>
+            <div class="ds-input"><input id="subscription-phone" value="01632 960000"></div>
+          </div>
+        </div>
+
+        <div class="row-break" data-field="ahp"></div>
+        <div class="ds-grid__item ds-grid__item--center" data-field="ahp">
+          <label class="ds-checkbox"><input type="checkbox" id="subscription-child-checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" class="ds-check" aria-hidden="true"><path d="M3 8l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Child subscription</span></label>
+        </div>
+        <div class="ds-grid__item" data-field="ahp">
+          <div class="ds-formfield">
+            <label class="ds-formfield__label" for="subscription-child-crm-reference">Child CRM reference</label>
+            <div class="ds-input"><input id="subscription-child-crm-reference" value="CRM-CH-20931"></div>
+          </div>
+        </div>
+        <div class="ds-grid__item ds-grid__item--center" data-field="ahp">
+          <label class="ds-checkbox"><input type="checkbox" id="subscription-adult-checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" class="ds-check" aria-hidden="true"><path d="M3 8l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Adult subscription</span></label>
+        </div>
+        <div class="ds-grid__item" data-field="ahp">
+          <div class="ds-formfield">
+            <label class="ds-formfield__label" for="subscription-adult-crm-reference">Adult CRM reference</label>
+            <div class="ds-input"><input id="subscription-adult-crm-reference" placeholder=""></div>
+          </div>
+        </div>
+
+        <div class="row-break"></div>
+        <div class="ds-grid__item">
+          <div class="ds-formfield hl">
+            <label class="ds-formfield__label" for="subscription-payment-reference">Payment reference<span class="opt">(optional)</span></label>
+            <div class="ds-input" id="payment-frame"><input id="subscription-payment-reference" placeholder="From the council's finance system" value="FIN-2026-0071843"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <aside class="notes" aria-label="Notes">
+      <h2>What changes</h2>
+      <ul id="notes-list"></ul>
+      <div class="ids">IDs: subscription-payment-reference <span class="tag tag--new">new</span><br>Kept: subscription-crm-reference, subscription-full-name, subscription-email, subscription-phone, subscription-child-checkbox, subscription-child-crm-reference, subscription-adult-checkbox, subscription-adult-crm-reference</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  var state = { type: 'garden', sub: 'new' };
+  var notes = {
+    garden: [
+      '<span class="tag tag--new">New</span> Payment reference, optional, for every subscription type.',
+      'CRM reference stays as it is today: shown and required.',
+      'Adult and child CRM references don\'t show for Garden (today\'s behaviour, unchanged).'
+    ],
+    ahp: [
+      '<span class="tag tag--new">New</span> Payment reference, optional, for every subscription type.',
+      '<span class="tag tag--changed">Changed</span> AHP no longer shows the single CRM reference, and it is no longer required.',
+      'Child and adult checkboxes and CRM references stay as they are today.'
+    ],
+    existing: '<span class="tag tag--changed">Existing</span> Contact and CRM fields stay locked after creation, as today. The payment reference stays editable, because the council\'s payment often clears after sign-up.',
+    legacy: '<span class="tag tag--changed">Existing, has a CRM reference</span> An AHP subscription that already holds a single CRM reference still shows it, read-only, so the value isn\'t hidden.'
+  };
+  function render() {
+    var isAhp = state.type === 'ahp';
+    var locked = state.sub !== 'new';
+    document.querySelectorAll('[data-field="ahp"]').forEach(function (el) { el.hidden = !isAhp; });
+    var crm = document.querySelector('[data-field="crm"]');
+    crm.hidden = isAhp && state.sub !== 'legacy';
+    var crmReq = crm.querySelector('.req');
+    crmReq.hidden = isAhp;
+    document.getElementById('mock-state-legacy').hidden = !isAhp;
+    if (!isAhp && state.sub === 'legacy') { state.sub = 'existing'; }
+    document.querySelectorAll('.ds-input input, .ds-checkbox input').forEach(function (inp) {
+      if (inp.id === 'subscription-payment-reference') return;
+      inp.disabled = locked;
+      var frame = inp.closest('.ds-input');
+      if (frame) frame.classList.toggle('ds-input--disabled', locked);
+      var cb = inp.closest('.ds-checkbox');
+      if (cb) cb.classList.toggle('ds-checkbox--disabled', locked);
+    });
+    var list = notes[state.type].slice();
+    if (state.sub === 'existing') list.push(notes.existing);
+    if (state.sub === 'legacy') list.push(notes.existing, notes.legacy);
+    document.getElementById('notes-list').innerHTML = list.map(function (n) { return '<li>' + n + '</li>'; }).join('');
+    document.querySelectorAll('[data-type]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.type === state.type)); });
+    document.querySelectorAll('[data-state]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.state === state.sub)); });
+  }
+  document.querySelectorAll('[data-type]').forEach(function (b) { b.addEventListener('click', function () { state.type = b.dataset.type; render(); }); });
+  document.querySelectorAll('[data-state]').forEach(function (b) { b.addEventListener('click', function () { state.sub = b.dataset.state; render(); }); });
+  render();
+</script>
+</body>
+</html>
