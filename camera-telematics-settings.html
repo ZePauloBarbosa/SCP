@@ -11,12 +11,15 @@ v2 · 2026-12-16 · Restyled to the current SmartCity Portal (matched to QA /acc
 light headings, underline fields with grey labels, react-select style dropdowns, centred modal title. Devices: a vehicle that
 already has a camera device (any camera vendor, saved or picked in this session) sits disabled at the bottom of the list with
 the vendor and device it is on.
+v2.1 · 2026-12-16 · Paulo's answers: Surfsight hidden from Add vendor and shown only when the account already has it
+(mock switch); Howen stays on Routeware's one key for now; vehicle suggested whenever the device name matches it (also
+"Truck 214" → 214); notes record the decisions; the production check moves to the back-end story.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cameras &amp; Telematics settings (v2 mock)</title>
+<title>Cameras &amp; Telematics settings (v2.1 mock)</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/ds-tokens.css">
 <style>
@@ -391,7 +394,11 @@ the vendor and device it is on.
   </div>
   <span class="ds-switch">
     <button type="button" class="ds-switch__track" role="switch" id="mock-howen-key" aria-checked="false" onclick="toggleHowenKey()"></button>
-    <label for="mock-howen-key">Howen has one API key per vendor</label>
+    <label for="mock-howen-key">Later: Howen key per vendor</label>
+  </span>
+  <span class="ds-switch">
+    <button type="button" class="ds-switch__track" role="switch" id="mock-surfsight-existing" aria-checked="false" onclick="toggleSurfsight()"></button>
+    <label for="mock-surfsight-existing">Account already has Surfsight</label>
   </span>
   <span class="muted">Mock controls only. Not product.</span>
 </div>
@@ -477,17 +484,21 @@ the vendor and device it is on.
         <li><strong>Connection</strong> holds the vendor's credentials. Test connection is optional: an admin can save without it, and the row then shows <em>Not tested</em>.</li>
         <li><strong>Vendor features</strong> (Test connection, Import devices, Import camera list, recording channels) need an API that answers for this customer only. Samsara and Motive have that today. Howen shows <em>Managed by Routeware</em> until it has one API key per vendor; the mock switch at the top shows what changes then.</li>
         <li><strong>Camera names</strong> is the template for the vendor. It applies when a device from that vendor is added to a vehicle, and each vehicle can still change its own names. Saving a changed template asks whether to update vehicles that still use the old names.</li>
-        <li>Geotab is telematics only, so its Cameras switch is off and can't be turned on. Surfsight is listed as Coming soon until the platform team's Surfsight work ships.</li>
+        <li>Geotab is telematics only, so its Cameras switch is off and can't be turned on. Surfsight isn't in Add vendor. An account that already has Surfsight sees its row (mock switch <em>Account already has Surfsight</em>) and keeps using it.</li>
       </ol>
     </div>
     <div class="note-card">
-      <h3>Open questions</h3>
+      <h3>Decisions (16 Dec 2026)</h3>
       <ul>
-        <li>Who can open this: any customer admin, or a new permission? Credentials are returned in clear text by Vision IoT today.</li>
-        <li>Which system calls Samsara and Motive for setup data (SmartCity direct or Vision IoT): Jared and Fred.</li>
-        <li>Howen: a per-vendor API user, limited to one fleet, that doesn't push Vision IoT's session off (Fred).</li>
-        <li>Surfsight: retired or returning (asked Ryan, 16 Dec).</li>
-        <li>Before hiding the old settings: does any production vendor have Surfsight or Telematics Device Data on?</li>
+        <li>Access: anyone who can see Application Settings can open and edit Cameras &amp; Telematics. No new permission.</li>
+        <li>Calls: whatever Vision IoT already does, SmartCity does through Vision IoT. Setup calls Vision IoT doesn't offer (device list, camera list, connection test), SmartCity makes to Samsara and Motive directly.</li>
+        <li>Howen: stays on Routeware's one Howen key for now (Fred). The <em>Later: Howen key per vendor</em> switch shows what opens up if that changes.</li>
+        <li>Surfsight: hidden from Add vendor, not shown as Coming soon. Accounts that already have it keep seeing and using it. Ryan is reviewing; Sales isn't asking for it.</li>
+        <li>Devices: when a vendor's device name matches a SmartCity vehicle, that vehicle is suggested.</li>
+      </ul>
+      <h3>Open</h3>
+      <ul>
+        <li>Before the old settings are removed, check which production vendors have Surfsight Configuration or Telematics Device Data on. Part of the back-end story.</li>
       </ul>
     </div>
     <div class="note-card">
@@ -548,11 +559,12 @@ const VENDORS = {
   motive:{name:'Motive', logo:'M', uses:['cameras','telematics'], api:'own'},
   howen:{name:'Howen', logo:'H', uses:['cameras','telematics'], api:'routeware'},
   geotab:{name:'Geotab', logo:'G', uses:['telematics'], api:'own'},
-  surfsight:{name:'Surfsight', logo:'Sf', uses:['cameras','telematics'], api:'soon'}
+  surfsight:{name:'Surfsight', logo:'Sf', uses:['cameras','telematics'], api:'legacy'}
 };
 const CAMERA_SLOTS = {
   samsara:[['dashcamRoadFacing','Road-facing','Front'],['dashcamDriverFacing','Driver-facing','Cab'],['analog1','Analog 1','Hopper'],['analog2','Analog 2','Right side'],['analog3','Analog 3',''],['analog4','Analog 4','']],
   motive:[['front_facing','Front-facing','Front'],['driver_facing','Driver-facing','Cab'],['side_left','Side left',''],['side_right','Side right',''],['rear','Rear','']],
+  surfsight:[['road','Road-facing','Front'],['cabin','In-cab','Cab'],['aux1','Auxiliary 1',''],['aux2','Auxiliary 2',''],['aux3','Auxiliary 3',''],['aux4','Auxiliary 4','']],
   howen:[1,2,3,4,5,6,7,8].map(n=>['ch'+n,'Channel '+n, n===1?'Front':(n===2?'Hopper':'')])
 };
 const HOWEN_RECORDING = ['ch1','ch2','ch3','ch4'];
@@ -562,7 +574,7 @@ const CAM_LINKS = {'201':{v:'samsara',d:'VG54-1A01'},'205':{v:'samsara',d:'VG54-
 const DEVICE_SAMPLES = {samsara:[['VG54-7X2K','Truck 214','214'],['VG54-9P1M','Truck 233',''],['CM32-4R8D','RO-12','']], other:[['M-11829','Unit 41','Unit 41'],['M-11830','Unit 42','']]};
 
 let state = {
-  camLinks: JSON.parse(JSON.stringify(CAM_LINKS)), picks:{'samsara|VG54-7X2K':'214','motive|M-11829':'Unit 41'}, openSel:null,
+  camLinks: JSON.parse(JSON.stringify(CAM_LINKS)), picks:{}, openSel:null,
   view:'proposed', howenKey:false, open:null, adding:false, pick:null, dirty:false,
   sections:{connection:true, uses:false, devices:false, names:false, remove:false},
   rows:[
@@ -591,6 +603,14 @@ function toggleHowenKey(){
   const h=row('howen'); if(h){ h.status = state.howenKey ? (h.tested?'connected':'not_tested') : 'managed'; }
   render();
 }
+function toggleSurfsight(){
+  const on = !row('surfsight');
+  $('mock-surfsight-existing').setAttribute('aria-checked', on);
+  if(on){ const r={id:'surfsight', status:'legacy', tested:'', account:'', cams:true, tele:true, creds:{org:'SF-20417'}, linked:4, vendorDevices:null, camsImported:'', names:null};
+    r.names=CAMERA_SLOTS.surfsight.map(s=>({slot:s[0],label:s[1],alias:s[2],selected:s[2]!==''})); r.saved=JSON.stringify(r.names); state.rows.push(r); }
+  else { state.rows=state.rows.filter(r=>r.id!=='surfsight'); if(state.open==='surfsight') state.open=null; }
+  render();
+}
 function syncFeature(cb){ $('settings-cameras-telematics-edit').disabled = !cb.checked; }
 function openDialog(){ $('camtel-backdrop').classList.remove('hidden'); render(); }
 function closeDialog(){ $('camtel-backdrop').classList.add('hidden'); state.open=null; state.adding=false; }
@@ -598,7 +618,7 @@ function markDirty(){ state.dirty=true; $('camtel-dirty').textContent='Unsaved c
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),3000); }
 
 function statusBadge(r){
-  const map={connected:['success','Connected'], not_tested:['neutral','Not tested'], failed:['danger','Connection failed'], managed:['info','Managed by Routeware'], testing:['neutral','Testing…']};
+  const map={connected:['success','Connected'], not_tested:['neutral','Not tested'], failed:['danger','Connection failed'], managed:['info','Managed by Routeware'], legacy:['neutral','Existing setup'], testing:['neutral','Testing…']};
   const m=map[r.status]; return `<span class="ds-badge ds-badge--soft ds-badge--${m[0]} ds-badge--sm" id="camtel-status-${r.id}">${m[1]}</span>`;
 }
 function usesBadges(r){
@@ -637,6 +657,12 @@ function connectionSection(r){
     return `<div class="sec-stack">
       <div class="ds-alert ds-alert--soft ds-alert--info"><span class="ds-alert__icon">i</span><div><div class="ds-alert__title">Routeware manages this connection</div>Howen cameras connect through Routeware's Howen account, so there's nothing to enter here. Routeware support adds your Howen devices; you then pick them on each vehicle.</div></div>
       <p class="muted sm">Test connection, device import and the camera list become available when Howen gives each vendor its own API key.</p></div>`;
+  }
+  if(id==='surfsight'){
+    return `<div class="sec-stack">
+      <div class="ds-alert ds-alert--soft ds-alert--info"><span class="ds-alert__icon">i</span><div><div class="ds-alert__title">Existing Surfsight setup</div>Surfsight isn't offered to new accounts. This account's Surfsight cameras keep working with the settings below. If you remove Surfsight, it can't be added back here.</div></div>
+      <div class="row2"><div class="ds-form-field"><label class="ds-form-field__label" for="camtel-surfsight-org-id">Organization ID</label><input class="ds-input-outline" id="camtel-surfsight-org-id" value="${esc(r.creds.org||'')}" oninput="credChange('${id}','org',this.value)"></div><div></div></div>
+      <p class="muted sm">The other Surfsight options this account has today carry over unchanged.</p></div>`;
   }
   let fields='';
   if(id==='samsara'){
@@ -712,6 +738,7 @@ function devicesSection(r){
   const unlinked = r.vendorDevices - r.linked;
   const linkedDevs = Object.values(state.camLinks).map(l=>l.v+'|'+l.d);
   const samples = (DEVICE_SAMPLES[r.id]||DEVICE_SAMPLES.other).filter(s=>!linkedDevs.includes(r.id+'|'+s[0]));
+  samples.forEach(s=>{ s[2]=suggestVehicle(s[1]); const k=r.id+'|'+s[0]; if(state.picks[k]===undefined && s[2] && vehicleOpts(r.id,s[0]).free.some(o=>o.value===s[2])) state.picks[k]=s[2]; });
   return `<div class="sec-stack">
     <div class="btn-row"><span class="sm"><strong>${r.vendorDevices}</strong> devices in ${VENDORS[r.id].name} · <strong>${r.linked}</strong> linked to a SmartCity vehicle · <strong>${unlinked}</strong> not linked</span>
       <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--sm" id="camtel-import-devices" style="margin-left:auto" onclick="importDevices('${r.id}')">↻ Refresh</button></div>
@@ -720,6 +747,8 @@ function devicesSection(r){
     </tbody></table><p class="muted xs">One camera device per vehicle. A vehicle that already has a camera device, from this vendor or another, sits greyed out at the bottom of the list with the device it has.</p>`:''}
   </div>`;
 }
+// Suggest a vehicle when the vendor's device name matches it: exact ("RO-12"), or ending in the vehicle number ("Truck 214").
+function suggestVehicle(name){ const n=String(name).trim().toLowerCase(); return FLEET.find(x=>x.toLowerCase()===n) || FLEET.find(x=>n.endsWith(' '+x.toLowerCase())) || ''; }
 function vehicleOpts(v,d){
   const key=v+'|'+d, mine=state.picks[key]||'', isCam=VENDORS[v].uses.includes('cameras'), taken={};
   if(isCam) Object.entries(state.camLinks).forEach(([veh,l])=>{ taken[veh]=`On ${VENDORS[l.v].name} · ${l.d}`; });
@@ -769,12 +798,12 @@ function removeSection(r){
 
 function addPanel(){
   const added = state.rows.map(r=>r.id);
-  const opt = id=>{ const v=VENDORS[id]; const isAdded=added.includes(id); const soon=v.api==='soon';
-    const desc = soon?'Coming soon':isAdded?'Already connected':(v.uses.length===2?'Cameras and telematics':'Telematics only')+(v.api==='routeware'?' · set up by Routeware':'');
+  const opt = id=>{ const v=VENDORS[id]; const isAdded=added.includes(id); const soon=false;
+    const desc = isAdded?'Already connected':(v.uses.length===2?'Cameras and telematics':'Telematics only')+(v.api==='routeware'?' · set up by Routeware':'');
     return `<button type="button" class="pick" role="radio" id="camtel-vendor-select-${id}" aria-checked="${state.pick===id}" ${(isAdded||soon)?'disabled':''} onclick="state.pick='${id}';render()"><span class="vlogo">${v.logo}</span><span class="pick-text"><strong>${v.name}</strong><span class="muted sm">${desc}</span></span></button>`; };
   return `<div class="panel-head"><div><div class="panel-title">Add vendor</div><div class="muted sm">Pick the vendor to connect. You'll enter its details next.</div></div>
       <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--icon" id="camtel-panel-close" aria-label="Close panel" onclick="cancelAdd()">✕</button></div>
-    <div class="panel-body" style="padding:var(--ds-space-4)"><div class="pick-list" role="radiogroup" aria-label="Vendor">${Object.keys(VENDORS).map(opt).join('')}</div></div>
+    <div class="panel-body" style="padding:var(--ds-space-4)"><div class="pick-list" role="radiogroup" aria-label="Vendor">${Object.keys(VENDORS).filter(id=>VENDORS[id].api!=='legacy').map(opt).join('')}</div></div>
     <div class="panel-foot"><button type="button" class="ds-btn ds-btn--outline ds-btn--neutral ds-btn--md" id="camtel-add-cancel" onclick="cancelAdd()">Cancel</button>
       <button type="button" class="ds-btn ds-btn--solid ds-btn--primary ds-btn--md" id="camtel-add-continue" ${state.pick?'':'disabled'} onclick="continueAdd()">Continue</button></div>`;
 }
@@ -792,8 +821,8 @@ function renderPanel(){
   if(state.adding){ p.innerHTML=addPanel(); return; }
   const r=row(state.open); if(!r){ p.innerHTML=''; return; }
   const v=VENDORS[r.id];
-  const connSub = r.status==='managed'?'Managed by Routeware':r.status==='connected'?'Connected':r.status==='failed'?'Connection failed':'Not tested';
-  p.innerHTML = `<div class="panel-head"><div><div class="panel-title">${v.name}</div><div class="muted sm">${v.uses.length===2?'Cameras and telematics':'Telematics'}${hasVendorApi(r.id)?'':' · set up by Routeware'}</div></div>
+  const connSub = r.status==='legacy'?'Existing setup':r.status==='managed'?'Managed by Routeware':r.status==='connected'?'Connected':r.status==='failed'?'Connection failed':'Not tested';
+  p.innerHTML = `<div class="panel-head"><div><div class="panel-title">${v.name}</div><div class="muted sm">${v.uses.length===2?'Cameras and telematics':'Telematics'}${hasVendorApi(r.id)?'':r.id==='surfsight'?' · existing setup':' · set up by Routeware'}</div></div>
       <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--icon" id="camtel-panel-close" aria-label="Close panel" onclick="closeRow()">✕</button></div>
     <div class="panel-body"><div class="ds-accordion">
       ${acc('connection','Connection',connSub,connectionSection(r))}
@@ -844,7 +873,7 @@ function render(){
   renderList(); renderPanel();
 }
 
-const IDS=['settings-cameras-telematics-enabled','settings-cameras-telematics-edit','camtel-dialog','camtel-add-vendor-button','camtel-close','camtel-vendor-row-{vendor}','camtel-status-{vendor}','camtel-vendor-select-{vendor}','camtel-add-continue','camtel-add-cancel','camtel-panel-close','camtel-section-connection','camtel-section-uses','camtel-section-devices','camtel-section-names','camtel-section-remove','camtel-samsara-org-id','camtel-{vendor}-api-key','camtel-{vendor}-api-key-show','camtel-geotab-database','camtel-geotab-server','camtel-geotab-username','camtel-geotab-password','camtel-test-connection','camtel-test-result','camtel-use-cameras','camtel-use-telematics','camtel-import-devices','camtel-device-link-{n}','camtel-device-link-{n}-clear','camtel-device-link-{n}-opt-{vehicle}','camtel-refresh-cameras','camtel-camera-name-{slot}','camtel-camera-default-{slot}','camtel-remove-vendor','camtel-remove-confirm','camtel-panel-cancel','camtel-panel-apply','camtel-apply-existing-confirm','camtel-apply-new-only','camtel-cancel','camtel-save'];
+const IDS=['settings-cameras-telematics-enabled','settings-cameras-telematics-edit','camtel-dialog','camtel-add-vendor-button','camtel-close','camtel-vendor-row-{vendor}','camtel-status-{vendor}','camtel-vendor-select-{vendor}','camtel-add-continue','camtel-add-cancel','camtel-panel-close','camtel-section-connection','camtel-section-uses','camtel-section-devices','camtel-section-names','camtel-section-remove','camtel-samsara-org-id','camtel-surfsight-org-id','camtel-{vendor}-api-key','camtel-{vendor}-api-key-show','camtel-geotab-database','camtel-geotab-server','camtel-geotab-username','camtel-geotab-password','camtel-test-connection','camtel-test-result','camtel-use-cameras','camtel-use-telematics','camtel-import-devices','camtel-device-link-{n}','camtel-device-link-{n}-clear','camtel-device-link-{n}-opt-{vehicle}','camtel-refresh-cameras','camtel-camera-name-{slot}','camtel-camera-default-{slot}','camtel-remove-vendor','camtel-remove-confirm','camtel-panel-cancel','camtel-panel-apply','camtel-apply-existing-confirm','camtel-apply-new-only','camtel-cancel','camtel-save'];
 $('id-list').innerHTML = IDS.map(i=>`<code>${i}</code>`).join(' · ');
 setView('proposed');
 </script>
