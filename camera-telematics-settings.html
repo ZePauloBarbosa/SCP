@@ -14,12 +14,15 @@ the vendor and device it is on.
 v2.1 · 2026-12-16 · Paulo's answers: Surfsight hidden from Add vendor and shown only when the account already has it
 (mock switch); Howen stays on Routeware's one key for now; vehicle suggested whenever the device name matches it (also
 "Truck 214" → 214); notes record the decisions; the production check moves to the back-end story.
+v2.2 · 2026-12-16 · Camera names: names changed on one vehicle are never overwritten by Apply; new "Overwrite names on all
+vehicles" action, with its own confirmation, replaces them on purpose. Devices: one device per vehicle across all vendors,
+Geotab included, as SCP-5405 decided on 3 Dec.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cameras &amp; Telematics settings (v2.1 mock)</title>
+<title>Cameras &amp; Telematics settings (v2.2 mock)</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/ds-tokens.css">
 <style>
@@ -480,7 +483,7 @@ v2.1 · 2026-12-16 · Paulo's answers: Surfsight hidden from Add vendor and show
         <li>One feature, <strong>Cameras &amp; Telematics</strong>, replaces Samsara Configuration, Motive Configuration, Howen Camera Integration, Surfsight Configuration and Telematics Device Data. It sits in the customer's own Features (Fleet Management). Vision Configuration stays: it holds WasteVision device settings, not a vendor.</li>
         <li>The pencil opens a dialog listing the vendors this account connects to. <strong>Add vendor</strong> puts a new row at the top and asks which vendor; the rest opens after Continue.</li>
         <li>Clicking a row narrows the list and opens that vendor's settings on the right, the same pattern as Pickup Exceptions. There are no row checkboxes: one vendor is edited at a time.</li>
-        <li><strong>Devices</strong> links each imported device to a SmartCity vehicle. A vehicle has one camera device across all camera vendors: a vehicle already on Samsara shows greyed out at the bottom of Motive's list, with the device it's on. Telematics-only vendors (Geotab) don't take a vehicle out of the camera list.</li>
+        <li><strong>Devices</strong> links each imported device to a SmartCity vehicle. A vehicle has one device across all vendors, Geotab included (SCP-5405, 3 Dec): a vehicle already on Samsara or Geotab shows greyed out at the bottom of Motive's list, with the device it's on.</li>
         <li><strong>Connection</strong> holds the vendor's credentials. Test connection is optional: an admin can save without it, and the row then shows <em>Not tested</em>.</li>
         <li><strong>Vendor features</strong> (Test connection, Import devices, Import camera list, recording channels) need an API that answers for this customer only. Samsara and Motive have that today. Howen shows <em>Managed by Routeware</em> until it has one API key per vendor; the mock switch at the top shows what changes then.</li>
         <li><strong>Camera names</strong> is the template for the vendor. It applies when a device from that vendor is added to a vehicle, and each vehicle can still change its own names. Saving a changed template asks whether to update vehicles that still use the old names.</li>
@@ -495,6 +498,7 @@ v2.1 · 2026-12-16 · Paulo's answers: Surfsight hidden from Add vendor and show
         <li>Howen: stays on Routeware's one Howen key for now (Fred). The <em>Later: Howen key per vendor</em> switch shows what opens up if that changes.</li>
         <li>Surfsight: hidden from Add vendor, not shown as Coming soon. Accounts that already have it keep seeing and using it. Ryan is reviewing; Sales isn't asking for it.</li>
         <li>Devices: when a vendor's device name matches a SmartCity vehicle, that vehicle is suggested.</li>
+        <li>Camera names: Apply never overwrites names changed on one vehicle. <strong>Overwrite names on all vehicles</strong> does, after its own confirmation.</li>
       </ul>
       <h3>Open</h3>
       <ul>
@@ -568,9 +572,9 @@ const CAMERA_SLOTS = {
   howen:[1,2,3,4,5,6,7,8].map(n=>['ch'+n,'Channel '+n, n===1?'Front':(n===2?'Hopper':'')])
 };
 const HOWEN_RECORDING = ['ch1','ch2','ch3','ch4'];
-// Mock fleet and the camera device each vehicle already has (saved). One camera device per vehicle, across all camera vendors.
+// Mock fleet and the device each vehicle already has (saved). One device per vehicle across all vendors (SCP-5405, 3 Dec 2026).
 const FLEET = ['201','205','214','233','240','RO-12','RO-15','Unit 41','Unit 42','Unit 43','118','122'];
-const CAM_LINKS = {'201':{v:'samsara',d:'VG54-1A01'},'205':{v:'samsara',d:'VG54-1A05'},'240':{v:'samsara',d:'VG54-2B40'},'Unit 43':{v:'motive',d:'M-11801'},'RO-15':{v:'howen',d:'HW-5521'},'118':{v:'howen',d:'HW-5502'},'122':{v:'howen',d:'HW-5507'}};
+const CAM_LINKS = {'RO-12':{v:'geotab',d:'G9-44817'},'201':{v:'samsara',d:'VG54-1A01'},'205':{v:'samsara',d:'VG54-1A05'},'240':{v:'samsara',d:'VG54-2B40'},'Unit 43':{v:'motive',d:'M-11801'},'RO-15':{v:'howen',d:'HW-5521'},'118':{v:'howen',d:'HW-5502'},'122':{v:'howen',d:'HW-5507'}};
 const DEVICE_SAMPLES = {samsara:[['VG54-7X2K','Truck 214','214'],['VG54-9P1M','Truck 233',''],['CM32-4R8D','RO-12','']], other:[['M-11829','Unit 41','Unit 41'],['M-11830','Unit 42','']]};
 
 let state = {
@@ -744,15 +748,15 @@ function devicesSection(r){
       <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--sm" id="camtel-import-devices" style="margin-left:auto" onclick="importDevices('${r.id}')">↻ Refresh</button></div>
     ${unlinked>0?`<table class="mini"><thead><tr><th>${VENDORS[r.id].name} device</th><th>Name in ${VENDORS[r.id].name}</th><th>SmartCity vehicle</th></tr></thead><tbody>
       ${samples.slice(0,Math.min(unlinked,samples.length)).map((s,i)=>`<tr><td class="sm">${s[0]}</td><td class="sm">${s[1]}</td><td>${vehSelect(r.id,s[0],i)}${s[2]&&state.picks[r.id+'|'+s[0]]===s[2]?'<span class="xs muted">Suggested: same name</span>':''}</td></tr>`).join('')}
-    </tbody></table><p class="muted xs">One camera device per vehicle. A vehicle that already has a camera device, from this vendor or another, sits greyed out at the bottom of the list with the device it has.</p>`:''}
+    </tbody></table><p class="muted xs">One device per vehicle. A vehicle that already has a device, from this vendor or another, sits greyed out at the bottom of the list with the device it has.</p>`:''}
   </div>`;
 }
 // Suggest a vehicle when the vendor's device name matches it: exact ("RO-12"), or ending in the vehicle number ("Truck 214").
 function suggestVehicle(name){ const n=String(name).trim().toLowerCase(); return FLEET.find(x=>x.toLowerCase()===n) || FLEET.find(x=>n.endsWith(' '+x.toLowerCase())) || ''; }
 function vehicleOpts(v,d){
-  const key=v+'|'+d, mine=state.picks[key]||'', isCam=VENDORS[v].uses.includes('cameras'), taken={};
-  if(isCam) Object.entries(state.camLinks).forEach(([veh,l])=>{ taken[veh]=`On ${VENDORS[l.v].name} · ${l.d}`; });
-  Object.entries(state.picks).forEach(([k,veh])=>{ if(!veh||k===key) return; const [pv,pd]=k.split('|'); const same = isCam ? VENDORS[pv].uses.includes('cameras') : pv===v; if(same) taken[veh]=`Picked for ${VENDORS[pv].name} · ${pd}`; });
+  const key=v+'|'+d, mine=state.picks[key]||'', taken={};
+  Object.entries(state.camLinks).forEach(([veh,l])=>{ taken[veh]=`On ${VENDORS[l.v].name} · ${l.d}`; });
+  Object.entries(state.picks).forEach(([k,veh])=>{ if(!veh||k===key) return; const [pv,pd]=k.split('|'); taken[veh]=`Picked for ${VENDORS[pv].name} · ${pd}`; });
   return {mine, free:FLEET.filter(x=>!taken[x]).map(x=>({value:x})), busy:FLEET.filter(x=>taken[x]).map(x=>({value:x,meta:taken[x],disabled:true}))};
 }
 const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-');
@@ -761,7 +765,7 @@ function vehSelect(v,d,i){
   const id='camtel-device-link-'+i, {mine,free,busy}=vehicleOpts(v,d), open=state.openSel===id;
   const opt=o=>`<div class="sc-select__opt" role="option" id="${id}-opt-${slug(o.value)}" aria-selected="${o.value===mine}" ${o.disabled?'aria-disabled="true"':`onclick="pickVeh('${v}','${d}','${o.value}')"`}><span>${esc(o.value)}</span>${o.meta?`<span class="sc-select__meta">${esc(o.meta)}</span>`:''}</div>`;
   return `<div class="sc-select ${open?'open':''}"><button type="button" class="sc-select__control" id="${id}" aria-haspopup="listbox" aria-expanded="${open}" onclick="toggleSel(event,'${id}')"><span class="sc-select__value ${mine?'':'ph'}">${mine?esc(mine):'Select vehicle'}</span>${mine?`<span class="sc-select__clear" id="${id}-clear" role="button" aria-label="Clear" onclick="event.stopPropagation();pickVeh('${v}','${d}','')">×</span>`:''}${CHEV}</button>
-    ${open?`<div class="sc-select__menu" role="listbox" id="${id}-menu">${free.map(opt).join('')||'<div class="sc-select__empty">Every vehicle has a camera device</div>'}${busy.length?`<div class="sc-select__group">Already has a camera device</div>${busy.map(opt).join('')}`:''}</div>`:''}</div>`;
+    ${open?`<div class="sc-select__menu" role="listbox" id="${id}-menu">${free.map(opt).join('')||'<div class="sc-select__empty">Every vehicle has a device</div>'}${busy.length?`<div class="sc-select__group">Already has a device</div>${busy.map(opt).join('')}`:''}</div>`:''}</div>`;
 }
 function keepScroll(fn){ const b=document.querySelector('#camtel-panel .panel-body'); const t=b?b.scrollTop:0; fn(); const b2=document.querySelector('#camtel-panel .panel-body'); if(b2) b2.scrollTop=t; placeMenu(); }
 function placeMenu(){ if(!state.openSel) return; const m=$(state.openSel+'-menu'), c=$(state.openSel); if(!m||!c) return; const b=c.getBoundingClientRect(); m.style.left=b.left+'px'; m.style.top=b.bottom+'px'; m.style.minWidth=b.width+'px'; }
@@ -786,7 +790,8 @@ function namesSection(r){
   }).join('');
   return `<div class="sec-stack">${head}
     <table class="mini"><thead><tr><th>${r.id==='howen'?'Channel':'Camera from '+VENDORS[r.id].name}</th><th>Name in SmartCity</th><th style="text-align:center">Selected by default</th></tr></thead><tbody>${rowsHtml}</tbody></table>
-    <p class="muted xs">New ${VENDORS[r.id].name} devices take these names when they're added to a vehicle. Change names for one vehicle in its camera configuration.</p></div>`;
+    <p class="muted xs">New ${VENDORS[r.id].name} devices take these names when they're added to a vehicle. Names changed on one vehicle in its camera configuration stay as they are when you apply changes here.</p>
+    ${r.linked>0?`<div class="btn-row"><button type="button" class="ds-btn ds-btn--outline ds-btn--danger ds-btn--sm" id="camtel-overwrite-all" onclick="confirmOverwrite('${r.id}')">Overwrite names on all vehicles</button><span class="muted xs">Replaces every ${VENDORS[r.id].name} vehicle's camera names with these, including names changed on a vehicle.</span></div>`:''}</div>`;
 }
 function nameChange(id,slot,v){ const r=row(id); r.names.find(n=>n.slot===slot).alias=v; markDirty(); }
 function selChange(id,slot,v){ const r=row(id); r.names.find(n=>n.slot===slot).selected=v; markDirty(); }
@@ -845,12 +850,19 @@ function applyRow(id){
     confirmBox(`Update existing ${VENDORS[id].name} vehicles?`,
       `${keeping} of ${r.linked} vehicles still use the previous names. The other ${r.linked-keeping} have their own names and won't change.`,
       [['Cancel','outline','neutral','camtel-apply-cancel',()=>{}],
-       ['New devices only','outline','neutral','camtel-apply-new-only',()=>{ r.saved=JSON.stringify(r.names); finishApply(`Names saved for new ${VENDORS[id].name} devices`); }],
+       ['New devices only','outline','neutral','camtel-apply-new-only','camtel-overwrite-all','camtel-overwrite-confirm',()=>{ r.saved=JSON.stringify(r.names); finishApply(`Names saved for new ${VENDORS[id].name} devices`); }],
        [`Update ${keeping} vehicles`,'solid','primary','camtel-apply-existing-confirm',()=>{ r.saved=JSON.stringify(r.names); finishApply(`Names updated on ${keeping} vehicles`); }]]);
     return;
   }
   if(r.names) r.saved=JSON.stringify(r.names);
   finishApply(`${VENDORS[id].name} settings applied`);
+}
+function confirmOverwrite(id){
+  const r=row(id), own=Math.round(r.linked*0.22);
+  confirmBox(`Overwrite camera names on all ${r.linked} ${VENDORS[id].name} vehicles?`,
+    `Every ${VENDORS[id].name} vehicle gets the names above. ${own} vehicles with their own names lose them. This can't be undone.`,
+    [['Cancel','outline','neutral','camtel-overwrite-cancel',()=>{}],
+     [`Overwrite ${r.linked} vehicles`,'solid','danger','camtel-overwrite-confirm',()=>{ r.saved=JSON.stringify(r.names); markDirty(); toast(`Camera names overwritten on ${r.linked} vehicles. Save to keep them.`); }]]);
 }
 function finishApply(msg){ state.open=null; render(); toast(msg+'. Save to keep them.'); }
 function confirmRemove(id){
@@ -864,7 +876,7 @@ function confirmBox(title,desc,actions){
   $('confirm-backdrop').classList.remove('hidden');
 }
 function saveAll(){
-  Object.entries(state.picks).forEach(([k,veh])=>{ if(!veh) return; const [v,d]=k.split('|'); if(VENDORS[v].uses.includes('cameras')){ state.camLinks[veh]={v,d}; const r=row(v); if(r) r.linked++; } });
+  Object.entries(state.picks).forEach(([k,veh])=>{ if(!veh) return; const [v,d]=k.split('|'); { state.camLinks[veh]={v,d}; const r=row(v); if(r) r.linked++; } });
   state.picks={}; state.openSel=null;
   state.dirty=false; $('camtel-dirty').textContent='No unsaved changes'; closeDialog(); toast('Cameras & Telematics saved'); }
 
