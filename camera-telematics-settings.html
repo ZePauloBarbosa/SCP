@@ -6,6 +6,7 @@ list and a right-hand panel (Pickup Exceptions pattern, no bulk edit): Add vendo
 connection, Use this vendor for (Cameras / Telematics), Devices import, Camera names template with apply-to-existing
 prompt, Remove vendor. Vendor features for Samsara and Motive; Howen "Managed by Routeware" with a mock switch for a
 per-vendor key. Built on @routeware/ui (routeware-design-system@e81af01; tokens unchanged since 6614ba6).
+v1.1 · 2026-12-16 · Devices: an unlinked device whose name matches a SmartCity vehicle now shows that vehicle pre-selected.
 -->
 <html lang="en">
 <head>
@@ -613,12 +614,12 @@ function devicesSection(r){
   }
   const unlinked = r.vendorDevices - r.linked;
   const samples = r.id==='samsara' ? [['VG54-7X2K','Truck 214','214'],['VG54-9P1M','Truck 233',''],['CM32-4R8D','RO-12','']] : [['M-11829','Unit 41',''],['M-11830','Unit 42','']];
-  const opts = ['','201','214','233','RO-12','Unit 41','Unit 42'].map(o=>`<option ${o===''?'value=""':''}>${o||'Pick a vehicle'}</option>`).join('');
+  const opts = sel => ['','201','214','233','RO-12','Unit 41','Unit 42'].map(o=>`<option${o===''?' value=""':''}${o!==''&&o===sel?' selected':''}>${o||'Pick a vehicle'}</option>`).join('');
   return `<div class="sec-stack">
     <div class="btn-row"><span class="sm"><strong>${r.vendorDevices}</strong> devices in ${VENDORS[r.id].name} · <strong>${r.linked}</strong> linked to a SmartCity vehicle · <strong>${unlinked}</strong> not linked</span>
       <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--sm" id="camtel-import-devices" style="margin-left:auto" onclick="importDevices('${r.id}')">↻ Refresh</button></div>
     ${unlinked>0?`<table class="mini"><thead><tr><th>${VENDORS[r.id].name} device</th><th>Name in ${VENDORS[r.id].name}</th><th>SmartCity vehicle</th></tr></thead><tbody>
-      ${samples.slice(0,Math.min(unlinked,samples.length)).map((s,i)=>`<tr><td class="sm">${s[0]}</td><td class="sm">${s[1]}</td><td><select class="ds-input-outline" id="camtel-device-link-${i}" onchange="markDirty()">${opts.replace('<option>'+s[2]+'</option>', s[2]?'<option selected>'+s[2]+'</option>':'<option>'+s[2]+'</option>')}</select>${s[2]?'<span class="xs muted">Suggested: same name</span>':''}</td></tr>`).join('')}
+      ${samples.slice(0,Math.min(unlinked,samples.length)).map((s,i)=>`<tr><td class="sm">${s[0]}</td><td class="sm">${s[1]}</td><td><select class="ds-input-outline" id="camtel-device-link-${i}" onchange="markDirty()">${opts(s[2])}</select>${s[2]?'<span class="xs muted">Suggested: same name</span>':''}</td></tr>`).join('')}
     </tbody></table><p class="muted xs">One device per vehicle. A device already on another vehicle can't be picked here or on the vehicle page.</p>`:''}
   </div>`;
 }
