@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<!-- CHANGELOG
+v1 · 2026-12-16 · First mock. One "Cameras & Telematics" feature in Fleet Management replaces Samsara Configuration,
+Motive Configuration, Howen Camera Integration, Surfsight Configuration and Telematics Device Data. Dialog with a vendor
+list and a right-hand panel (Pickup Exceptions pattern, no bulk edit): Add vendor, Connection with optional Test
+connection, Use this vendor for (Cameras / Telematics), Devices import, Camera names template with apply-to-existing
+prompt, Remove vendor. Vendor features for Samsara and Motive; Howen "Managed by Routeware" with a mock switch for a
+per-vendor key. Built on @routeware/ui (routeware-design-system@e81af01; tokens unchanged since 6614ba6).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cameras &amp; Telematics settings (v1 mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ds-tokens.css">
+<style>
+
+  /* Every value below is a var(--ds-*) token from assets/ds-tokens.css. Class names mirror @routeware/ui props. */
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--ds-font-family-body);font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);background:var(--ds-color-surface-subtle);color:var(--ds-color-text);}
+  .hidden{display:none !important;}
+  svg{display:block;}
+
+  /* ── Mock-only toolbar (not product) ── */
+  .mock-bar{background:var(--ds-color-warning-subtle);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-warning);padding:var(--ds-space-2) var(--ds-space-4);display:flex;align-items:center;gap:var(--ds-space-4);flex-wrap:wrap;font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
+  .mock-bar strong{font-weight:var(--ds-font-weight-semibold);}
+  .mock-bar select{font-family:inherit;font-size:var(--ds-font-size-sm);min-height:var(--ds-control-height-sm);border:var(--ds-border-width-thin) solid var(--ds-color-border-strong);border-radius:var(--ds-radius-md);padding:0 var(--ds-space-2);background:var(--ds-color-surface);color:var(--ds-color-text);}
+
+  /* SegmentedControl (mock view switch) */
+  .ds-segmented{display:inline-flex;background:var(--ds-color-surface-muted);border-radius:var(--ds-radius-md);padding:var(--ds-space-half);gap:var(--ds-space-half);}
+  .ds-segmented button{border:0;background:transparent;font-family:inherit;font-size:var(--ds-font-size-sm);font-weight:var(--ds-font-weight-medium);color:var(--ds-color-text);min-height:var(--ds-control-height-sm);padding:0 var(--ds-space-3);border-radius:var(--ds-radius-sm);cursor:pointer;}
+  .ds-segmented button[aria-pressed="true"]{background:var(--ds-color-surface);box-shadow:var(--ds-shadow-sm);}
+
+  /* Switch size sm */
+  .ds-switch{display:inline-flex;align-items:center;gap:var(--ds-space-2);cursor:pointer;}
+  .ds-switch__track{position:relative;flex-shrink:0;border:0;padding:0;cursor:pointer;height:var(--ds-icon-size-md);width:calc(var(--ds-icon-size-md) * 1.8);border-radius:var(--ds-radius-pill);background:var(--ds-color-border-strong);transition:background-color var(--ds-motion-duration-base) var(--ds-motion-easing-standard);}
+  .ds-switch__track::after{content:'';position:absolute;left:var(--ds-space-half);top:var(--ds-space-half);width:calc(var(--ds-icon-size-md) - var(--ds-space-half) * 2);height:calc(var(--ds-icon-size-md) - var(--ds-space-half) * 2);border-radius:var(--ds-radius-circle);background:var(--ds-color-surface);box-shadow:var(--ds-shadow-sm);transition:transform var(--ds-motion-duration-base) var(--ds-motion-easing-standard);}
+  .ds-switch__track[aria-checked="true"]{background:var(--ds-color-primary);}
+  .ds-switch__track[aria-checked="true"]::after{transform:translateX(calc(var(--ds-icon-size-md) * 0.8));}
+  /* Switch size md (product controls) + states from Switch.styles.ts */
+  .ds-switch--md .ds-switch__track{height:var(--ds-icon-size-lg);width:calc(var(--ds-icon-size-lg) * 1.8);}
+  .ds-switch--md .ds-switch__track::after{width:calc(var(--ds-icon-size-lg) - var(--ds-space-half) * 2);height:calc(var(--ds-icon-size-lg) - var(--ds-space-half) * 2);}
+  .ds-switch--md .ds-switch__track[aria-checked="true"]::after{transform:translateX(calc(var(--ds-icon-size-lg) * 0.8));}
+  .ds-switch--md label{font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);cursor:pointer;}
+  .ds-switch__track:hover:not(:disabled){background:var(--ds-color-text-muted);}
+  .ds-switch__track[aria-checked="true"]:hover:not(:disabled){background:var(--ds-color-primary-hover);}
+  .ds-switch__track:disabled{cursor:not-allowed;opacity:var(--ds-opacity-disabled);}
+  .ds-switch--disabled{color:var(--ds-color-text-disabled);}
+  .ds-switch--disabled label{cursor:not-allowed;}
+  .ds-switch__track:focus-visible{outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:var(--ds-space-half);}
+  .switch-list{display:flex;flex-direction:column;gap:var(--ds-space-3);}
+  .switch-item{display:flex;flex-direction:column;gap:var(--ds-space-half);}
+  .switch-item .ds-form-field__helper{padding-left:calc(var(--ds-icon-size-lg) * 1.8 + var(--ds-space-2));}
+  body.hide-update-tags .update-tag{display:none;}
+
+  /* ── App shell: legacy kit (no DS component), nearest tokens ── */
+  .topnav{background:var(--ds-color-surface-inverse);height:calc(var(--ds-space-12) + var(--ds-space-2));display:flex;align-items:center;padding:0 var(--ds-space-4);}
+  .logo{color:var(--ds-color-text-inverse);font-size:var(--ds-font-size-xl);font-weight:var(--ds-font-weight-semibold);margin-right:var(--ds-space-12);}
+  .navlink{height:100%;display:flex;align-items:center;padding:0 var(--ds-space-3);color:var(--ds-color-text-inverse);opacity:.8;font-size:var(--ds-font-size-md);font-weight:var(--ds-font-weight-medium);border-bottom:var(--ds-space-1) solid transparent;}
+  .navlink.active{opacity:1;border-bottom-color:var(--ds-color-accent);}
+  .subnav{background:var(--ds-color-surface);height:calc(var(--ds-space-8) + var(--ds-space-2));display:flex;align-items:center;padding:0 var(--ds-space-6);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .sublink{height:100%;display:flex;align-items:center;padding:0 var(--ds-space-3);font-size:var(--ds-font-size-lg);color:var(--ds-color-text-muted);border-bottom:var(--ds-space-half) solid transparent;}
+  .sublink.active{color:var(--ds-color-accent);border-bottom-color:var(--ds-color-accent);}
+
+  /* ── PageHeader + PageContent ── */
+  .page{max-width:var(--ds-content-width-default);margin:0 auto;padding:0 var(--ds-space-4);}
+  .ds-page-header{display:flex;flex-direction:column;gap:var(--ds-space-1);padding:var(--ds-space-6) 0 var(--ds-space-4);}
+  .ds-link{display:inline-flex;align-items:center;gap:var(--ds-space-1);color:var(--ds-color-text-link);font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);text-decoration:none;cursor:pointer;}
+  .ds-link:hover{text-decoration:underline;}
+  .ds-heading--1{font-size:var(--ds-font-size-3xl);line-height:var(--ds-line-height-3xl);font-weight:var(--ds-font-weight-light);}
+  .ds-heading--4{font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);font-weight:var(--ds-font-weight-medium);display:flex;align-items:center;gap:var(--ds-space-2);}
+  .panel{background:var(--ds-color-surface);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-sm);padding:var(--ds-space-8);}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--ds-space-18);}
+  .stack{display:flex;flex-direction:column;gap:var(--ds-space-5);}
+
+  /* ── FormField (stacked) ── */
+  .ds-form-field{display:flex;flex-direction:column;gap:var(--ds-space-1);min-width:0;}
+  .ds-form-field__label{font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);font-weight:var(--ds-font-weight-medium);color:var(--ds-color-text);display:flex;align-items:center;gap:var(--ds-space-1);}
+  .ds-form-field__helper{font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);color:var(--ds-color-text-muted);}
+
+  /* ── Control frame, variant="underline" size="md" (Input, NativeSelect, Select) ── */
+  .ds-control{display:flex;align-items:center;gap:var(--ds-space-1);width:100%;min-height:var(--ds-control-height-md);font-family:var(--ds-font-family-body);font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);color:var(--ds-color-text);background:transparent;border-style:solid;border-width:0 0 var(--ds-border-width-thin);border-color:transparent transparent var(--ds-color-border-strong);border-radius:0;padding:0;transition:border-color var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);position:relative;}
+  .ds-control:hover{border-bottom-color:var(--ds-color-text);}
+  .ds-control:focus-within{border-bottom-color:var(--ds-color-primary);outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:var(--ds-space-half);}
+  .ds-control--disabled,.ds-control--disabled:hover{color:var(--ds-color-text-disabled);border-bottom-color:var(--ds-color-border-strong);cursor:not-allowed;}
+  .ds-control input,.ds-control select{flex:1 1 auto;min-width:0;width:100%;border:0;background:transparent;font:inherit;color:inherit;outline:none;padding:0;}
+  .ds-control input::placeholder{color:var(--ds-color-text-muted);opacity:1;}
+  .ds-control select{appearance:none;cursor:pointer;padding-right:var(--ds-space-4);}
+  .ds-control select:disabled{cursor:not-allowed;}
+  .ds-control__indicator{color:var(--ds-color-text-muted);display:inline-flex;padding:0 var(--ds-space-1);pointer-events:none;}
+  .ds-native-select .ds-control__indicator{position:absolute;right:0;}
+
+  /* Select (react-select) — combobox with menu */
+  .ds-select{position:relative;}
+  .ds-select .ds-control{cursor:pointer;}
+  .ds-select__value{flex:1 1 auto;min-width:0;padding:var(--ds-space-half) 0;}
+  .ds-select__placeholder{color:var(--ds-color-text-muted);}
+  .ds-select__clear{border:0;background:none;color:var(--ds-color-text-muted);cursor:pointer;padding:0 var(--ds-space-1);display:inline-flex;}
+  .ds-select__clear:hover{color:var(--ds-color-text);}
+  .ds-select--open .ds-select__chevron{transform:rotate(180deg);}
+  .ds-select__menu{position:absolute;left:0;right:0;top:100%;margin-top:var(--ds-space-half);background:var(--ds-color-surface);border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-md);z-index:var(--ds-z-index-dropdown);padding:var(--ds-space-half) 0;}
+  .ds-select__search{display:block;width:calc(100% - var(--ds-space-4));margin:var(--ds-space-1) var(--ds-space-2);min-height:var(--ds-control-height-sm);border:var(--ds-border-width-thin) solid var(--ds-color-border-strong);border-radius:var(--ds-radius-md);padding:0 var(--ds-space-2);font-family:inherit;font-size:var(--ds-font-size-sm);outline:none;}
+  .ds-select__search:focus{border-color:var(--ds-color-primary);}
+  .ds-select__option{padding:var(--ds-space-1) var(--ds-space-2);cursor:pointer;display:flex;justify-content:space-between;gap:var(--ds-space-2);}
+  .ds-select__option:hover{background:var(--ds-color-primary-subtle);}
+  .ds-select__option[aria-selected="true"]{background:var(--ds-color-primary);color:var(--ds-color-primary-contrast);}
+  .ds-select__option[aria-disabled="true"]{color:var(--ds-color-text-disabled);cursor:not-allowed;background:transparent;}
+  .ds-select__option-meta{font-size:var(--ds-font-size-sm);}
+  .ds-select__empty{padding:var(--ds-space-1) var(--ds-space-2);color:var(--ds-color-text-muted);}
+
+  /* Checkbox size md */
+  .ds-checkbox{display:inline-flex;align-items:flex-start;gap:var(--ds-space-2);cursor:pointer;font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);}
+  .ds-checkbox input{position:absolute;opacity:0;width:var(--ds-space-px);height:var(--ds-space-px);}
+  .ds-checkbox__box{width:var(--ds-icon-size-md);height:var(--ds-icon-size-md);margin-top:calc((var(--ds-line-height-md) - var(--ds-icon-size-md)) / 2);border:var(--ds-border-width-thin) solid var(--ds-color-border-strong);border-radius:var(--ds-radius-sm);background:var(--ds-color-surface);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--ds-color-primary-contrast);}
+  .ds-checkbox__box svg{display:none;width:80%;height:80%;}
+  .ds-checkbox input:checked + .ds-checkbox__box{background:var(--ds-color-primary);border-color:var(--ds-color-primary);}
+  .ds-checkbox input:checked + .ds-checkbox__box svg{display:block;}
+  .ds-checkbox input:focus-visible + .ds-checkbox__box{outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:var(--ds-space-half);}
+  .ds-checkbox--disabled{color:var(--ds-color-text-disabled);cursor:not-allowed;}
+  .ds-checkbox-row{display:flex;gap:var(--ds-space-5);flex-wrap:wrap;}
+
+  /* Button */
+  .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--ds-space-1);border:var(--ds-border-width-thin) solid transparent;border-radius:var(--ds-radius-md);font-family:var(--ds-font-family-body);font-weight:var(--ds-font-weight-medium);cursor:pointer;white-space:nowrap;transition:background-color var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);}
+  .ds-btn:focus-visible{outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:var(--ds-space-half);}
+  .ds-btn--sm{min-height:var(--ds-control-height-sm);padding:0 var(--ds-space-2);font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
+  .ds-btn--md{min-height:var(--ds-control-height-md);padding:0 var(--ds-space-3);font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);}
+  .ds-btn--solid.ds-btn--primary{background:var(--ds-color-primary);border-color:var(--ds-color-primary);color:var(--ds-color-primary-contrast);}
+  .ds-btn--solid.ds-btn--primary:hover{background:var(--ds-color-primary-hover);border-color:var(--ds-color-primary-hover);}
+  .ds-btn--outline.ds-btn--neutral{background:var(--ds-color-surface);border-color:var(--ds-color-border-strong);color:var(--ds-color-text);}
+  .ds-btn--outline.ds-btn--neutral:hover{background:var(--ds-color-neutral-subtle);}
+  .ds-btn--ghost.ds-btn--neutral{background:transparent;color:var(--ds-color-text);}
+  .ds-btn--ghost.ds-btn--neutral:hover{background:var(--ds-color-neutral-subtle);}
+  .ds-btn--icon{padding:0;width:var(--ds-control-height-sm);height:var(--ds-control-height-sm);}
+
+  /* Badge size sm, soft */
+  .ds-badge{display:inline-flex;align-items:center;gap:var(--ds-space-1);border:var(--ds-border-width-thin) solid transparent;border-radius:var(--ds-radius-pill);font-weight:var(--ds-font-weight-medium);white-space:nowrap;}
+  .ds-badge--sm{font-size:var(--ds-font-size-xs);line-height:var(--ds-line-height-xs);padding:0 var(--ds-space-1);}
+  .ds-badge--md{font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-md);padding:var(--ds-space-half) var(--ds-space-2);}
+  .ds-badge--soft.ds-badge--info{background:var(--ds-color-info-subtle);color:var(--ds-color-info);}
+  .ds-badge--soft.ds-badge--danger{background:var(--ds-color-danger-subtle);color:var(--ds-color-danger-strong);}
+  .ds-badge--soft.ds-badge--neutral{background:var(--ds-color-neutral-subtle);color:var(--ds-color-text);}
+  .ds-badge--outline.ds-badge--neutral{background:transparent;border-color:var(--ds-color-border-strong);color:var(--ds-color-text-muted);}
+
+  /* Alert variant soft */
+  .ds-alert{display:flex;align-items:flex-start;gap:var(--ds-space-2);border:var(--ds-border-width-thin) solid;border-left-width:var(--ds-space-half);border-radius:var(--ds-radius-md);padding:var(--ds-space-2) var(--ds-space-3);font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);}
+  .ds-alert--soft.ds-alert--info{border-color:var(--ds-color-info);background:var(--ds-color-info-subtle);}
+  .ds-alert__icon{color:var(--ds-color-info);padding-top:var(--ds-space-half);}
+  .ds-alert--soft.ds-alert--warning{border-color:var(--ds-color-warning);background:var(--ds-color-warning-subtle);}
+  .ds-alert--warning .ds-alert__icon{color:var(--ds-color-warning-strong);}
+
+  /* Divider */
+  .ds-divider{border:0;border-top:var(--ds-border-width-thin) solid var(--ds-color-border);margin:var(--ds-space-1) 0;}
+
+  /* Current-view removal marker (mock only) */
+  .to-remove{position:relative;}
+  .to-remove::before{content:'';position:absolute;inset:calc(var(--ds-space-2) * -1);border:var(--ds-border-width-thin) dashed var(--ds-color-danger);border-radius:var(--ds-radius-md);background:var(--ds-color-danger-subtle);pointer-events:none;z-index:-1;}
+  .view-current-col{position:relative;z-index:0;}
+
+  /* Camera summary */
+  .cams{display:flex;align-items:center;gap:var(--ds-space-1);flex-wrap:wrap;}
+  .cams-row{display:flex;align-items:center;gap:var(--ds-space-3);}
+  .cams-row .ds-btn{margin-left:auto;}
+
+  .save-bar{display:flex;justify-content:flex-end;gap:var(--ds-space-2);margin-top:var(--ds-space-8);}
+
+  /* Dialog size sm */
+  .ds-backdrop{position:fixed;inset:0;background:var(--ds-color-surface-overlay);display:flex;align-items:center;justify-content:center;padding:var(--ds-space-4);z-index:var(--ds-z-index-modal);}
+  .ds-dialog{background:var(--ds-color-surface);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-lg);display:flex;flex-direction:column;max-height:calc(100vh - var(--ds-space-8));width:var(--ds-content-width-compact);max-width:100%;}
+  .ds-dialog__header{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--ds-space-2);padding:var(--ds-space-4) var(--ds-space-4) var(--ds-space-3);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);}
+  .ds-dialog__title{font-size:var(--ds-font-size-xl);line-height:var(--ds-line-height-xl);font-weight:var(--ds-font-weight-medium);}
+  .ds-dialog__description{color:var(--ds-color-text-muted);font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);margin-top:var(--ds-space-half);}
+  .ds-dialog__body{padding:var(--ds-space-4);overflow-y:auto;}
+  .ds-dialog__footer{display:flex;justify-content:flex-end;gap:var(--ds-space-2);padding:var(--ds-space-3) var(--ds-space-4);border-top:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);}
+
+  /* Channel table: DataTable not built yet — plain legacy-style table on tokens */
+  .ch-table{width:100%;border-collapse:collapse;}
+  .ch-table th{font-size:var(--ds-font-size-xs);line-height:var(--ds-line-height-xs);font-weight:var(--ds-font-weight-medium);color:var(--ds-color-text-muted);text-align:left;padding:0 var(--ds-space-1) var(--ds-space-1);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .ch-table td{padding:var(--ds-space-1);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);vertical-align:middle;}
+  .ds-input-outline{width:100%;min-height:var(--ds-control-height-sm);border:var(--ds-border-width-thin) solid var(--ds-color-border-strong);border-radius:var(--ds-radius-md);padding:0 var(--ds-space-2);font-family:inherit;font-size:var(--ds-font-size-sm);color:var(--ds-color-text);outline:none;}
+  .ds-input-outline:focus{border-color:var(--ds-color-primary);outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:var(--ds-space-half);}
+
+  /* Mock notes (not product) */
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-space-4);margin:var(--ds-space-8) 0 var(--ds-space-12);}
+  .note-card{background:var(--ds-color-surface);border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);padding:var(--ds-space-4);font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
+  .note-card.wide{grid-column:1 / -1;}
+  .note-card h3{font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);font-weight:var(--ds-font-weight-medium);margin-bottom:var(--ds-space-2);}
+  .note-card ol,.note-card ul{padding-left:var(--ds-space-4);}
+  .note-card li{margin-bottom:var(--ds-space-1);}
+  .note-card code{font-family:var(--ds-font-family-mono);font-size:var(--ds-font-size-xs);background:var(--ds-color-surface-muted);border-radius:var(--ds-radius-sm);padding:0 var(--ds-space-half);}
+  /* ── Cameras & Telematics: dialog layout (same pattern as pickup-exceptions-config: list + right panel) ── */
+  .ds-dialog--lg{width:var(--ds-content-width-default);height:calc(100vh - var(--ds-space-8));}
+  .ds-dialog--sm{width:var(--ds-content-width-narrow);}
+  .ds-dialog__header-actions{display:flex;align-items:center;gap:var(--ds-space-2);}
+  .ds-dialog__body.split{display:flex;gap:var(--ds-space-4);flex:1 1 auto;min-height:0;overflow:hidden;}
+  .ds-dialog__footer.spread{justify-content:space-between;align-items:center;}
+  .muted{color:var(--ds-color-text-muted);}
+  .sm{font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
+  .xs{font-size:var(--ds-font-size-xs);line-height:var(--ds-line-height-xs);}
+
+  .list-wrap{flex:1 1 auto;min-width:0;overflow-y:auto;border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);transition:flex-basis var(--ds-motion-duration-base) var(--ds-motion-easing-standard);}
+  .split.open .list-wrap{flex:0 0 38%;}
+  .vtable{width:100%;border-collapse:collapse;}
+  .vtable th{position:sticky;top:0;background:var(--ds-color-surface);font-size:var(--ds-font-size-xs);line-height:var(--ds-line-height-xs);font-weight:var(--ds-font-weight-medium);color:var(--ds-color-text-muted);text-transform:uppercase;text-align:left;padding:var(--ds-space-2) var(--ds-space-3);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);z-index:var(--ds-z-index-raised);}
+  .vtable td{padding:var(--ds-space-3);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);vertical-align:middle;}
+  .vtable tr.vrow{cursor:pointer;}
+  .vtable tr.vrow:hover td{background:var(--ds-color-interactive-hover);}
+  .vtable tr.vrow.active td{background:var(--ds-color-primary-subtle);}
+  .vtable tr.vrow.active td:first-child{box-shadow:inset var(--ds-space-half) 0 0 var(--ds-color-primary);}
+  .vtable tr.vrow.new td{background:var(--ds-color-success-subtle);}
+  .split.open .col-wide{display:none;}
+  .vname{display:flex;align-items:center;gap:var(--ds-space-2);font-weight:var(--ds-font-weight-medium);}
+  .vlogo{width:var(--ds-control-height-sm);height:var(--ds-control-height-sm);border-radius:var(--ds-radius-md);background:var(--ds-color-surface-muted);display:inline-flex;align-items:center;justify-content:center;font-size:var(--ds-font-size-xs);font-weight:var(--ds-font-weight-semibold);color:var(--ds-color-text);flex-shrink:0;}
+  .badges{display:flex;gap:var(--ds-space-1);flex-wrap:wrap;}
+  .ds-badge--soft.ds-badge--success{background:var(--ds-color-success-subtle);color:var(--ds-color-success-strong);}
+  .ds-badge--soft.ds-badge--warning{background:var(--ds-color-warning-subtle);color:var(--ds-color-warning-strong);}
+  .ds-badge--soft.ds-badge--primary{background:var(--ds-color-primary-subtle);color:var(--ds-color-primary);}
+  .chev{color:var(--ds-color-text-muted);text-align:right;}
+  .empty{padding:var(--ds-space-8);text-align:center;color:var(--ds-color-text-muted);}
+
+  .panel-wrap{display:none;flex:1 1 auto;min-width:0;flex-direction:column;border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);background:var(--ds-color-surface);}
+  .split.open .panel-wrap{display:flex;}
+  .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--ds-space-2);padding:var(--ds-space-3) var(--ds-space-4);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .panel-title{font-size:var(--ds-font-size-lg);line-height:var(--ds-line-height-lg);font-weight:var(--ds-font-weight-medium);}
+  .panel-body{flex:1 1 auto;overflow-y:auto;}
+  .panel-foot{display:flex;justify-content:flex-end;gap:var(--ds-space-2);padding:var(--ds-space-3) var(--ds-space-4);border-top:var(--ds-border-width-thin) solid var(--ds-color-border);}
+
+  /* Accordion (DS Accordion: items with bottom border, trigger padding space-3/space-2) */
+  .ds-accordion{border-top:0;}
+  .ds-accordion__item{border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .ds-accordion__trigger{display:flex;align-items:center;justify-content:space-between;gap:var(--ds-space-2);width:100%;background:transparent;border:0;cursor:pointer;font-family:inherit;font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);font-weight:var(--ds-font-weight-medium);color:var(--ds-color-text);padding:var(--ds-space-3) var(--ds-space-4);text-align:left;}
+  .ds-accordion__trigger:hover{background:var(--ds-color-interactive-hover);}
+  .ds-accordion__trigger:focus-visible{outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:calc(var(--ds-border-width-thick) * -1);}
+  .ds-accordion__text{display:flex;flex-direction:column;}
+  .ds-accordion__subtitle{color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);font-weight:var(--ds-font-weight-normal);}
+  .ds-accordion__chev{transition:transform var(--ds-motion-duration-base) var(--ds-motion-easing-standard);color:var(--ds-color-text-muted);}
+  .ds-accordion__item.open .ds-accordion__chev{transform:rotate(180deg);}
+  .ds-accordion__panel{display:none;padding:0 var(--ds-space-4) var(--ds-space-4);}
+  .ds-accordion__item.open .ds-accordion__panel{display:block;}
+  .sec-stack{display:flex;flex-direction:column;gap:var(--ds-space-4);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-space-4);}
+  .btn-row{display:flex;align-items:center;gap:var(--ds-space-2);flex-wrap:wrap;}
+  .ds-btn--solid.ds-btn--danger{background:var(--ds-color-danger-strong);border-color:var(--ds-color-danger-strong);color:var(--ds-color-danger-contrast);}
+  .ds-btn--outline.ds-btn--danger{background:var(--ds-color-surface);border-color:var(--ds-color-danger);color:var(--ds-color-danger-strong);}
+  .ds-btn--outline.ds-btn--danger:hover{background:var(--ds-color-danger-subtle);}
+  .ds-btn--link{background:transparent;border:0;color:var(--ds-color-text-link);padding:0;min-height:0;}
+  .ds-btn--link:hover{text-decoration:underline;}
+  .ds-btn:disabled{cursor:not-allowed;opacity:var(--ds-opacity-disabled);}
+  .ds-alert--soft.ds-alert--success{border-color:var(--ds-color-success);background:var(--ds-color-success-subtle);}
+  .ds-alert--success .ds-alert__icon{color:var(--ds-color-success-strong);}
+  .ds-alert--soft.ds-alert--danger{border-color:var(--ds-color-danger);background:var(--ds-color-danger-subtle);}
+  .ds-alert--danger .ds-alert__icon{color:var(--ds-color-danger-strong);}
+  .ds-alert__title{font-weight:var(--ds-font-weight-medium);}
+  .ds-spinner{width:var(--ds-icon-size-sm);height:var(--ds-icon-size-sm);border:var(--ds-border-width-thick) solid var(--ds-color-border);border-top-color:var(--ds-color-primary);border-radius:var(--ds-radius-circle);animation:spin 0.8s linear infinite;display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .perm-list{display:flex;flex-direction:column;gap:var(--ds-space-1);margin-top:var(--ds-space-2);}
+  .perm-list div{display:flex;justify-content:space-between;gap:var(--ds-space-2);}
+
+  /* Vendor picker (add vendor) — Card-like radio options */
+  .pick-list{display:flex;flex-direction:column;gap:var(--ds-space-2);}
+  .pick{display:flex;align-items:center;gap:var(--ds-space-3);padding:var(--ds-space-3);border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);cursor:pointer;background:var(--ds-color-surface);text-align:left;font-family:inherit;width:100%;}
+  .pick:hover{background:var(--ds-color-interactive-hover);}
+  .pick[aria-checked="true"]{border-color:var(--ds-color-primary);box-shadow:inset 0 0 0 var(--ds-border-width-thin) var(--ds-color-primary);}
+  .pick:disabled{cursor:not-allowed;opacity:var(--ds-opacity-disabled);}
+  .pick-text{display:flex;flex-direction:column;flex:1 1 auto;}
+
+  /* Inner tables (DataTable not built yet) */
+  .mini{width:100%;border-collapse:collapse;}
+  .mini th{font-size:var(--ds-font-size-xs);line-height:var(--ds-line-height-xs);font-weight:var(--ds-font-weight-medium);color:var(--ds-color-text-muted);text-align:left;padding:0 var(--ds-space-1) var(--ds-space-1);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .mini td{padding:var(--ds-space-1);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);vertical-align:middle;}
+  .mini tr.off td{color:var(--ds-color-text-disabled);}
+  .ds-input-outline:disabled{background:var(--ds-color-surface-muted);color:var(--ds-color-text-disabled);cursor:not-allowed;}
+  select.ds-input-outline{appearance:auto;}
+  .pwd{position:relative;}
+  .pwd .ds-btn--link{position:absolute;right:var(--ds-space-2);top:50%;transform:translateY(-50%);font-size:var(--ds-font-size-sm);}
+
+  /* Application Settings page (legacy PanelSection layout, tokens) */
+  .feat-cols{display:grid;grid-template-columns:repeat(3,1fr);}
+  .feat-col{padding:0 var(--ds-space-4);border-right:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .feat-col:first-child{padding-left:0;}
+  .feat-col:last-child{border-right:0;}
+  .feat-col h4{font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);font-weight:var(--ds-font-weight-medium);margin-bottom:var(--ds-space-2);}
+  .feat{display:flex;align-items:center;justify-content:space-between;gap:var(--ds-space-2);padding:var(--ds-space-1) 0;position:relative;}
+  .feat .ds-checkbox{align-items:center;}
+  .feat.new{background:var(--ds-color-success-subtle);border-radius:var(--ds-radius-sm);padding-left:var(--ds-space-1);padding-right:var(--ds-space-1);margin:0 calc(var(--ds-space-1) * -1);}
+  .feat.gone{background:var(--ds-color-danger-subtle);border-radius:var(--ds-radius-sm);padding-left:var(--ds-space-1);padding-right:var(--ds-space-1);margin:0 calc(var(--ds-space-1) * -1);}
+  .feat.gone .ds-checkbox{text-decoration:line-through;color:var(--ds-color-danger-strong);}
+  .section-title{font-size:var(--ds-font-size-xl);line-height:var(--ds-line-height-xl);font-weight:var(--ds-font-weight-light);margin:var(--ds-space-6) 0 var(--ds-space-4);}
+  .pencil{border:0;background:transparent;color:var(--ds-color-text-muted);cursor:pointer;padding:var(--ds-space-half);border-radius:var(--ds-radius-sm);}
+  .pencil:hover{color:var(--ds-color-primary);background:var(--ds-color-interactive-hover);}
+  .pencil:disabled{opacity:var(--ds-opacity-disabled);cursor:not-allowed;}
+
+  /* Toast */
+  .ds-toast{position:fixed;right:var(--ds-space-6);bottom:var(--ds-space-6);background:var(--ds-color-surface-inverse);color:var(--ds-color-text-inverse);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-lg);padding:var(--ds-space-3) var(--ds-space-4);z-index:var(--ds-z-index-toast);font-size:var(--ds-font-size-md);}
+</style>
+</head>
+<body>
+
+<div class="mock-bar" id="mock-bar">
+  <strong>Mock</strong>
+  <div class="ds-segmented" role="group" aria-label="View">
+    <button type="button" id="mock-view-proposed" aria-pressed="true" onclick="setView('proposed')">Proposed</button>
+    <button type="button" id="mock-view-today" aria-pressed="false" onclick="setView('today')">Today</button>
+  </div>
+  <span class="ds-switch">
+    <button type="button" class="ds-switch__track" role="switch" id="mock-howen-key" aria-checked="false" onclick="toggleHowenKey()"></button>
+    <label for="mock-howen-key">Howen has one API key per vendor</label>
+  </span>
+  <span class="muted">Mock controls only. Not product.</span>
+</div>
+
+<div class="topnav">
+  <span class="logo">Routeware</span>
+  <span class="navlink">DISPATCH</span><span class="navlink">CUSTOMERS</span><span class="navlink active">FLEET</span><span class="navlink">INSIGHTS</span>
+</div>
+
+<div class="page">
+  <div class="ds-page-header">
+    <h1 class="ds-heading--1">Application Settings</h1>
+  </div>
+
+  <div class="panel">
+    <h2 class="section-title" style="margin-top:0">Features</h2>
+    <div class="feat-cols">
+      <div class="feat-col">
+        <h4>Account Management</h4>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Customer Notification</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Dashboard Auto-Refresh</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Location Alerts</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Pickup Exceptions</label></div>
+      </div>
+      <div class="feat-col" id="fleet-col">
+        <h4>Fleet Management</h4>
+        <div class="feat new proposed-only" id="feat-camtel-row">
+          <label class="ds-checkbox"><input type="checkbox" id="settings-cameras-telematics-enabled" checked onchange="syncFeature(this)"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Cameras &amp; Telematics</label>
+          <button type="button" class="pencil" id="settings-cameras-telematics-edit" title="Edit Feature" onclick="openDialog()">✎</button>
+        </div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Post Trip Inspection</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Pre Trip Inspection</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>SOS Alert</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Travel Path</label></div>
+      </div>
+      <div class="feat-col">
+        <h4>Route Optimization</h4>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Route Sequencing</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Route Template Builder</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Street Jobs</label></div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Routeware Admin Features</h2>
+    <div class="feat-cols">
+      <div class="feat-col">
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Billing &amp; Invoicing</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Cityworks Configuration</label></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Driver Safety</label></div>
+      </div>
+      <div class="feat-col">
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Howen Camera Integration</label></div>
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Motive Configuration</label><span class="pencil">✎</span></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>ReCollect Configuration</label></div>
+      </div>
+      <div class="feat-col">
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Samsara Configuration</label><span class="pencil">✎</span></div>
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Surfsight Configuration</label><span class="pencil">✎</span></div>
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Telematics Device Data</label><span class="pencil">✎</span></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Vision Configuration</label><span class="pencil">✎</span></div>
+      </div>
+    </div>
+    <div class="ds-alert ds-alert--soft ds-alert--warning today-only" style="margin-top:var(--ds-space-4)">
+      <span class="ds-alert__icon">!</span>
+      <div>Today: five separate settings, all Routeware admin only. Red rows are removed in the proposal and replaced by one <strong>Cameras &amp; Telematics</strong> feature in Fleet Management.</div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note-card wide">
+      <h3>How it works</h3>
+      <ol>
+        <li>One feature, <strong>Cameras &amp; Telematics</strong>, replaces Samsara Configuration, Motive Configuration, Howen Camera Integration, Surfsight Configuration and Telematics Device Data. It sits in the customer's own Features (Fleet Management). Vision Configuration stays: it holds WasteVision device settings, not a vendor.</li>
+        <li>The pencil opens a dialog listing the vendors this account connects to. <strong>Add vendor</strong> puts a new row at the top and asks which vendor; the rest opens after Continue.</li>
+        <li>Clicking a row narrows the list and opens that vendor's settings on the right, the same pattern as Pickup Exceptions. There are no row checkboxes: one vendor is edited at a time.</li>
+        <li><strong>Connection</strong> holds the vendor's credentials. Test connection is optional: an admin can save without it, and the row then shows <em>Not tested</em>.</li>
+        <li><strong>Vendor features</strong> (Test connection, Import devices, Import camera list, recording channels) need an API that answers for this customer only. Samsara and Motive have that today. Howen shows <em>Managed by Routeware</em> until it has one API key per vendor; the mock switch at the top shows what changes then.</li>
+        <li><strong>Camera names</strong> is the template for the vendor. It applies when a device from that vendor is added to a vehicle, and each vehicle can still change its own names. Saving a changed template asks whether to update vehicles that still use the old names.</li>
+        <li>Geotab is telematics only, so its Cameras switch is off and can't be turned on. Surfsight is listed as Coming soon until the platform team's Surfsight work ships.</li>
+      </ol>
+    </div>
+    <div class="note-card">
+      <h3>Open questions</h3>
+      <ul>
+        <li>Who can open this: any customer admin, or a new permission? Credentials are returned in clear text by Vision IoT today.</li>
+        <li>Which system calls Samsara and Motive for setup data (SmartCity direct or Vision IoT): Jared and Fred.</li>
+        <li>Howen: a per-vendor API user, limited to one fleet, that doesn't push Vision IoT's session off (Fred).</li>
+        <li>Surfsight: retired or returning (asked Ryan, 16 Dec).</li>
+        <li>Before hiding the old settings: does any production vendor have Surfsight or Telematics Device Data on?</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h3>Out of this mock</h3>
+      <ul>
+        <li>Picking a device for a vehicle: vehicle edit page (SCP-5405).</li>
+        <li>Per-vehicle camera names: vehicle camera configuration (SCP-4897).</li>
+        <li>Import camera names by file: vehicle import (separate story).</li>
+        <li>Drivers and telematics data from Samsara and Motive.</li>
+      </ul>
+    </div>
+    <div class="note-card wide">
+      <h3>Element IDs (Pendo contract)</h3>
+      <p id="id-list" class="xs"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog -->
+<div class="ds-backdrop hidden" id="camtel-backdrop">
+  <div class="ds-dialog ds-dialog--lg" role="dialog" aria-modal="true" aria-labelledby="camtel-title" id="camtel-dialog">
+    <div class="ds-dialog__header">
+      <div>
+        <div class="ds-dialog__title" id="camtel-title">Cameras &amp; Telematics</div>
+        <div class="ds-dialog__description">Connect the camera and telematics vendors this account uses. Each vendor is set up once here.</div>
+      </div>
+      <div class="ds-dialog__header-actions">
+        <button type="button" class="ds-btn ds-btn--solid ds-btn--primary ds-btn--md" id="camtel-add-vendor-button" onclick="startAdd()">+ Add vendor</button>
+        <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--icon" id="camtel-close" aria-label="Close" onclick="closeDialog()">✕</button>
+      </div>
+    </div>
+    <div class="ds-dialog__body split" id="camtel-split">
+      <div class="list-wrap" id="camtel-list"></div>
+      <div class="panel-wrap" id="camtel-panel"></div>
+    </div>
+    <div class="ds-dialog__footer spread">
+      <span class="muted sm" id="camtel-dirty">No unsaved changes</span>
+      <div class="btn-row">
+        <button type="button" class="ds-btn ds-btn--outline ds-btn--neutral ds-btn--md" id="camtel-cancel" onclick="closeDialog()">Cancel</button>
+        <button type="button" class="ds-btn ds-btn--solid ds-btn--primary ds-btn--md" id="camtel-save" onclick="saveAll()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm: apply template to existing vehicles -->
+<div class="ds-backdrop hidden" id="confirm-backdrop" style="z-index:var(--ds-z-index-confirm)">
+  <div class="ds-dialog ds-dialog--sm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="ds-dialog__header"><div><div class="ds-dialog__title" id="confirm-title"></div><div class="ds-dialog__description" id="confirm-desc"></div></div></div>
+    <div class="ds-dialog__footer" id="confirm-actions"></div>
+  </div>
+</div>
+
+<div class="ds-toast hidden" id="toast" role="status"></div>
+
+<script>
+const VENDORS = {
+  samsara:{name:'Samsara', logo:'S', uses:['cameras','telematics'], api:'own'},
+  motive:{name:'Motive', logo:'M', uses:['cameras','telematics'], api:'own'},
+  howen:{name:'Howen', logo:'H', uses:['cameras','telematics'], api:'routeware'},
+  geotab:{name:'Geotab', logo:'G', uses:['telematics'], api:'own'},
+  surfsight:{name:'Surfsight', logo:'Sf', uses:['cameras','telematics'], api:'soon'}
+};
+const CAMERA_SLOTS = {
+  samsara:[['dashcamRoadFacing','Road-facing','Front'],['dashcamDriverFacing','Driver-facing','Cab'],['analog1','Analog 1','Hopper'],['analog2','Analog 2','Right side'],['analog3','Analog 3',''],['analog4','Analog 4','']],
+  motive:[['front_facing','Front-facing','Front'],['driver_facing','Driver-facing','Cab'],['side_left','Side left',''],['side_right','Side right',''],['rear','Rear','']],
+  howen:[1,2,3,4,5,6,7,8].map(n=>['ch'+n,'Channel '+n, n===1?'Front':(n===2?'Hopper':'')])
+};
+const HOWEN_RECORDING = ['ch1','ch2','ch3','ch4'];
+
+let state = {
+  view:'proposed', howenKey:false, open:null, adding:false, pick:null, dirty:false,
+  sections:{connection:true, uses:false, devices:false, names:false, remove:false},
+  rows:[
+    {id:'samsara', status:'connected', tested:'16 Dec 2026, 10:42', account:'Eli QA - Modesto', cams:true, tele:true, creds:{org:'4219', key:'samsara_api_8F2cQ71xB', geoDb:''}, linked:18, vendorDevices:21, camsImported:'16 Dec 2026', names:null},
+    {id:'motive', status:'not_tested', tested:'', account:'', cams:true, tele:false, creds:{key:''}, linked:0, vendorDevices:null, camsImported:'', names:null},
+    {id:'howen', status:'managed', tested:'', account:'', cams:true, tele:false, creds:{key:''}, linked:6, vendorDevices:null, camsImported:'', names:null}
+  ]
+};
+state.rows.forEach(r=>{ if(CAMERA_SLOTS[r.id]) r.names = CAMERA_SLOTS[r.id].map(s=>({slot:s[0], label:s[1], alias:s[2], selected:s[2]!==''})); r.saved = JSON.stringify(r.names); });
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const row = id => state.rows.find(r=>r.id===id);
+const hasVendorApi = id => VENDORS[id].api==='own' || (id==='howen' && state.howenKey);
+
+function setView(v){
+  state.view=v;
+  $('mock-view-proposed').setAttribute('aria-pressed', v==='proposed');
+  $('mock-view-today').setAttribute('aria-pressed', v==='today');
+  document.querySelectorAll('.proposed-only').forEach(e=>e.classList.toggle('hidden', v!=='proposed'));
+  document.querySelectorAll('.today-only').forEach(e=>e.classList.toggle('hidden', v!=='today'));
+}
+function toggleHowenKey(){
+  state.howenKey=!state.howenKey;
+  $('mock-howen-key').setAttribute('aria-checked', state.howenKey);
+  const h=row('howen'); if(h){ h.status = state.howenKey ? (h.tested?'connected':'not_tested') : 'managed'; }
+  render();
+}
+function syncFeature(cb){ $('settings-cameras-telematics-edit').disabled = !cb.checked; }
+function openDialog(){ $('camtel-backdrop').classList.remove('hidden'); render(); }
+function closeDialog(){ $('camtel-backdrop').classList.add('hidden'); state.open=null; state.adding=false; }
+function markDirty(){ state.dirty=true; $('camtel-dirty').textContent='Unsaved changes'; }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),3000); }
+
+function statusBadge(r){
+  const map={connected:['success','Connected'], not_tested:['neutral','Not tested'], failed:['danger','Connection failed'], managed:['info','Managed by Routeware'], testing:['neutral','Testing…']};
+  const m=map[r.status]; return `<span class="ds-badge ds-badge--soft ds-badge--${m[0]} ds-badge--sm" id="camtel-status-${r.id}">${m[1]}</span>`;
+}
+function usesBadges(r){
+  const b=[]; if(r.cams) b.push('<span class="ds-badge ds-badge--soft ds-badge--primary ds-badge--sm">Cameras</span>');
+  if(r.tele) b.push('<span class="ds-badge ds-badge--soft ds-badge--primary ds-badge--sm">Telematics</span>');
+  return b.length? `<span class="badges">${b.join('')}</span>` : '<span class="muted sm">Not in use</span>';
+}
+
+function renderList(){
+  const rows = state.rows.map(r=>`
+    <tr class="vrow ${state.open===r.id?'active':''}" id="camtel-vendor-row-${r.id}" onclick="openRow('${r.id}')">
+      <td><span class="vname"><span class="vlogo">${VENDORS[r.id].logo}</span>${VENDORS[r.id].name}</span></td>
+      <td class="col-wide">${usesBadges(r)}</td>
+      <td>${statusBadge(r)}</td>
+      <td class="col-wide sm">${r.linked} vehicle${r.linked===1?'':'s'}</td>
+      <td class="chev">›</td>
+    </tr>`).join('');
+  const newRow = state.adding ? `<tr class="vrow new active" id="camtel-vendor-row-new"><td><span class="vname"><span class="vlogo">+</span>${state.pick?VENDORS[state.pick].name:'New vendor'}</span></td><td class="col-wide"></td><td><span class="ds-badge ds-badge--soft ds-badge--success ds-badge--sm">New</span></td><td class="col-wide"></td><td></td></tr>` : '';
+  const body = (newRow||rows) ? newRow+rows : `<tr><td colspan="5" class="empty">No vendors connected yet. Use Add vendor to connect your first camera or telematics vendor.</td></tr>`;
+  $('camtel-list').innerHTML = `<table class="vtable"><thead><tr><th>Vendor</th><th class="col-wide">Used for</th><th>Connection</th><th class="col-wide">Linked</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function acc(key, title, subtitle, content){
+  const open = state.sections[key];
+  return `<div class="ds-accordion__item ${open?'open':''}">
+    <button type="button" class="ds-accordion__trigger" id="camtel-section-${key}" aria-expanded="${open}" onclick="toggleSection('${key}')">
+      <span class="ds-accordion__text">${title}${subtitle?`<span class="ds-accordion__subtitle">${subtitle}</span>`:''}</span><span class="ds-accordion__chev">▾</span>
+    </button>
+    <div class="ds-accordion__panel">${content}</div></div>`;
+}
+function toggleSection(k){ state.sections[k]=!state.sections[k]; renderPanel(); }
+
+function connectionSection(r){
+  const id=r.id;
+  if(id==='howen' && !state.howenKey){
+    return `<div class="sec-stack">
+      <div class="ds-alert ds-alert--soft ds-alert--info"><span class="ds-alert__icon">i</span><div><div class="ds-alert__title">Routeware manages this connection</div>Howen cameras connect through Routeware's Howen account, so there's nothing to enter here. Routeware support adds your Howen devices; you then pick them on each vehicle.</div></div>
+      <p class="muted sm">Test connection, device import and the camera list become available when Howen gives each vendor its own API key.</p></div>`;
+  }
+  let fields='';
+  if(id==='samsara'){
+    fields=`<div class="row2">
+      <div class="ds-form-field"><label class="ds-form-field__label" for="camtel-samsara-org-id">Organization ID</label><input class="ds-input-outline" id="camtel-samsara-org-id" value="${esc(r.creds.org||'')}" oninput="credChange('${id}','org',this.value)"></div>
+      ${keyField(r,'API key','key')}
+    </div>`;
+  } else if(id==='geotab'){
+    fields=`<div class="row2">
+      <div class="ds-form-field"><label class="ds-form-field__label" for="camtel-geotab-database">Database</label><input class="ds-input-outline" id="camtel-geotab-database" value="${esc(r.creds.db||'')}" oninput="credChange('${id}','db',this.value)"></div>
+      <div class="ds-form-field"><label class="ds-form-field__label" for="camtel-geotab-server">Server <span class="muted">(optional)</span></label><input class="ds-input-outline" id="camtel-geotab-server" placeholder="my.geotab.com" value="${esc(r.creds.server||'')}" oninput="credChange('${id}','server',this.value)"></div>
+      <div class="ds-form-field"><label class="ds-form-field__label" for="camtel-geotab-username">Username</label><input class="ds-input-outline" id="camtel-geotab-username" value="${esc(r.creds.user||'')}" oninput="credChange('${id}','user',this.value)"></div>
+      ${keyField(r,'Password','pass')}
+    </div>`;
+  } else {
+    fields=`<div class="row2">${keyField(r,'API key','key')}<div></div></div>`;
+  }
+  const canTest = hasVendorApi(id);
+  const missing = id==='samsara' ? !(r.creds.org&&r.creds.key) : id==='geotab' ? !(r.creds.db&&r.creds.user&&r.creds.pass) : !r.creds.key;
+  let result='';
+  if(r.status==='testing') result=`<div class="btn-row muted sm"><span class="ds-spinner"></span>Checking with ${VENDORS[id].name}…</div>`;
+  else if(r.status==='connected') result=`<div class="ds-alert ds-alert--soft ds-alert--success" id="camtel-test-result"><span class="ds-alert__icon">✓</span><div><div class="ds-alert__title">Connected to ${esc(r.account)}</div><span class="sm">Tested ${esc(r.tested)}. ${r.vendorDevices!=null?`${VENDORS[id].name} shares ${r.vendorDevices} devices with SmartCity.`:''}</span>${id==='samsara'?permList():''}</div></div>`;
+  else if(r.status==='failed') result=`<div class="ds-alert ds-alert--soft ds-alert--danger" id="camtel-test-result"><span class="ds-alert__icon">!</span><div><div class="ds-alert__title">${VENDORS[id].name} didn't accept these credentials</div><span class="sm">Check the ${id==='geotab'?'username and password':'API key'} and try again. You can still save; video and data won't come through until the connection works.</span></div></div>`;
+  else result=`<p class="muted sm">Not tested. You can save without testing.</p>`;
+  return `<div class="sec-stack">${fields}
+    <div class="btn-row">
+      <button type="button" class="ds-btn ds-btn--outline ds-btn--neutral ds-btn--sm" id="camtel-test-connection" ${(!canTest||missing)?'disabled':''} onclick="testConn('${id}')">Test connection</button>
+      ${id==='samsara'?`<span class="muted sm">Also checks each permission SmartCity needs.</span>`:''}
+    </div>${result}</div>`;
+}
+function keyField(r,label,k){
+  const shown = r['show_'+k];
+  return `<div class="ds-form-field"><label class="ds-form-field__label" for="camtel-${r.id}-${k==='pass'?'password':'api-key'}">${label}</label>
+    <div class="pwd"><input class="ds-input-outline" type="${shown?'text':'password'}" id="camtel-${r.id}-${k==='pass'?'password':'api-key'}" value="${esc(r.creds[k]||'')}" oninput="credChange('${r.id}','${k}',this.value)">
+    <button type="button" class="ds-btn ds-btn--link" id="camtel-${r.id}-${k==='pass'?'password':'api-key'}-show" onclick="toggleShow('${r.id}','${k}')">${shown?'Hide':'Show'}</button></div></div>`;
+}
+function permList(){
+  const p=[['Read vehicles','✓'],['Read gateways and cameras','✓'],['Read media and request video','✓'],['Read safety events','✓'],['Write driver-vehicle assignments','✓']];
+  return `<div class="perm-list sm">${p.map(x=>`<div><span>${x[0]}</span><span>${x[1]}</span></div>`).join('')}</div>`;
+}
+function credChange(id,k,v){ const r=row(id); r.creds[k]=v; if(r.status==='connected'||r.status==='failed'){ r.status='not_tested'; } markDirty(); renderList(); const b=$('camtel-test-connection'); if(b){ const missing = id==='samsara' ? !(r.creds.org&&r.creds.key) : id==='geotab' ? !(r.creds.db&&r.creds.user&&r.creds.pass) : !r.creds.key; b.disabled = missing || !hasVendorApi(id); } }
+function toggleShow(id,k){ const r=row(id); r['show_'+k]=!r['show_'+k]; renderPanel(); }
+function testConn(id){
+  const r=row(id); r.status='testing'; renderList(); renderPanel();
+  setTimeout(()=>{
+    const bad = (r.creds.key||r.creds.pass||'').toLowerCase().includes('bad');
+    if(bad){ r.status='failed'; }
+    else { r.status='connected'; r.tested='16 Dec 2026, '+new Date().toTimeString().slice(0,5); r.account = id==='motive'?'Eli QA Modesto (Motive company 88213)':id==='howen'?'Eli QA - Modesto (Howen fleet)':id==='geotab'?'Database '+r.creds.db:'Eli QA - Modesto';
+      if(r.vendorDevices==null) r.vendorDevices = id==='motive'?12:id==='howen'?6:9; }
+    renderList(); renderPanel();
+  },1100);
+}
+
+function usesSection(r){
+  const v=VENDORS[r.id]; const camsAllowed=v.uses.includes('cameras');
+  const sw=(key,label,help,on,disabled)=>`<div class="switch-item"><span class="ds-switch ds-switch--md ${disabled?'ds-switch--disabled':''}"><button type="button" class="ds-switch__track" role="switch" id="camtel-use-${key}" aria-checked="${on}" ${disabled?'disabled':''} onclick="toggleUse('${r.id}','${key}')"></button><label for="camtel-use-${key}">${label}</label></span><span class="ds-form-field__helper">${help}</span></div>`;
+  return `<div class="switch-list">
+    ${sw('cameras','Cameras', camsAllowed?'Video and image requests from this vendor\'s cameras.':'Geotab devices don\'t carry cameras in SmartCity.', r.cams, !camsAllowed)}
+    ${sw('telematics','Telematics','Location and vehicle events from this vendor\'s devices.', r.tele, false)}
+  </div>
+  <p class="muted sm" style="margin-top:var(--ds-space-3)">These are the account defaults. Each vehicle can still turn Cameras or Telematics off for its own device.</p>`;
+}
+function toggleUse(id,k){ const r=row(id); if(k==='cameras'){ r.cams=!r.cams; } else { r.tele=!r.tele; } markDirty(); renderList(); renderPanel(); }
+
+function devicesSection(r){
+  if(!hasVendorApi(r.id)){
+    return `<p class="sm">${r.linked} vehicles have a ${VENDORS[r.id].name} device. Routeware support adds new devices to your account; you pick them on each vehicle's edit page.</p>`;
+  }
+  if(r.vendorDevices==null){
+    return `<div class="sec-stack"><p class="muted sm">Import the devices ${VENDORS[r.id].name} shares with SmartCity to see which vehicles are linked.</p>
+      <div class="btn-row"><button type="button" class="ds-btn ds-btn--outline ds-btn--neutral ds-btn--sm" id="camtel-import-devices" ${r.status!=='connected'?'disabled':''} onclick="importDevices('${r.id}')">Import devices</button>${r.status!=='connected'?'<span class="muted sm">Test the connection first.</span>':''}</div></div>`;
+  }
+  const unlinked = r.vendorDevices - r.linked;
+  const samples = r.id==='samsara' ? [['VG54-7X2K','Truck 214','214'],['VG54-9P1M','Truck 233',''],['CM32-4R8D','RO-12','']] : [['M-11829','Unit 41',''],['M-11830','Unit 42','']];
+  const opts = ['','201','214','233','RO-12','Unit 41','Unit 42'].map(o=>`<option ${o===''?'value=""':''}>${o||'Pick a vehicle'}</option>`).join('');
+  return `<div class="sec-stack">
+    <div class="btn-row"><span class="sm"><strong>${r.vendorDevices}</strong> devices in ${VENDORS[r.id].name} · <strong>${r.linked}</strong> linked to a SmartCity vehicle · <strong>${unlinked}</strong> not linked</span>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--sm" id="camtel-import-devices" style="margin-left:auto" onclick="importDevices('${r.id}')">↻ Refresh</button></div>
+    ${unlinked>0?`<table class="mini"><thead><tr><th>${VENDORS[r.id].name} device</th><th>Name in ${VENDORS[r.id].name}</th><th>SmartCity vehicle</th></tr></thead><tbody>
+      ${samples.slice(0,Math.min(unlinked,samples.length)).map((s,i)=>`<tr><td class="sm">${s[0]}</td><td class="sm">${s[1]}</td><td><select class="ds-input-outline" id="camtel-device-link-${i}" onchange="markDirty()">${opts.replace('<option>'+s[2]+'</option>', s[2]?'<option selected>'+s[2]+'</option>':'<option>'+s[2]+'</option>')}</select>${s[2]?'<span class="xs muted">Suggested: same name</span>':''}</td></tr>`).join('')}
+    </tbody></table><p class="muted xs">One device per vehicle. A device already on another vehicle can't be picked here or on the vehicle page.</p>`:''}
+  </div>`;
+}
+function importDevices(id){ const r=row(id); r.vendorDevices = id==='samsara'?21:id==='motive'?12:id==='howen'?6:9; toast(`Imported ${r.vendorDevices} devices from ${VENDORS[id].name}`); renderPanel(); }
+
+function namesSection(r){
+  if(!r.cams) return `<p class="muted sm">Turn on Cameras to name this vendor's cameras.</p>`;
+  const api = hasVendorApi(r.id);
+  let head='';
+  if(r.id==='samsara') head = `<div class="btn-row"><span class="muted sm">Camera inputs imported from Samsara ${r.camsImported?'on '+r.camsImported:''}.</span><button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--sm" id="camtel-refresh-cameras" style="margin-left:auto" onclick="toast('Camera list refreshed from Samsara')">↻ Refresh camera list</button></div>`;
+  else if(r.id==='motive') head = `<p class="muted sm">Motive dashcam positions. Name each one the way your team refers to it.</p>`;
+  else if(r.id==='howen') head = api ? `<div class="btn-row"><span class="muted sm">Channels recording now on your Howen devices are marked. Empty channels are greyed out.</span><button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--sm" id="camtel-refresh-cameras" style="margin-left:auto" onclick="toast('Channels refreshed from Howen')">↻ Refresh channels</button></div>` : `<p class="muted sm">Howen reports channels by number only. Name the channels your trucks use.</p>`;
+  const rowsHtml = r.names.map(n=>{
+    const off = r.id==='howen' && api && !HOWEN_RECORDING.includes(n.slot);
+    return `<tr class="${off?'off':''}"><td class="sm">${n.label}${r.id==='howen'&&api&&!off?' <span class="ds-badge ds-badge--soft ds-badge--success ds-badge--sm">Recording</span>':''}${off?' <span class="xs">No camera</span>':''}</td>
+      <td><input class="ds-input-outline" id="camtel-camera-name-${n.slot}" placeholder="${off?'':'e.g. Hopper'}" value="${esc(n.alias)}" ${off?'disabled':''} oninput="nameChange('${r.id}','${n.slot}',this.value)"></td>
+      <td style="text-align:center"><label class="ds-checkbox"><input type="checkbox" id="camtel-camera-default-${n.slot}" ${n.selected?'checked':''} ${off?'disabled':''} onchange="selChange('${r.id}','${n.slot}',this.checked)"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span></label></td></tr>`;
+  }).join('');
+  return `<div class="sec-stack">${head}
+    <table class="mini"><thead><tr><th>${r.id==='howen'?'Channel':'Camera from '+VENDORS[r.id].name}</th><th>Name in SmartCity</th><th style="text-align:center">Selected by default</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+    <p class="muted xs">New ${VENDORS[r.id].name} devices take these names when they're added to a vehicle. Change names for one vehicle in its camera configuration.</p></div>`;
+}
+function nameChange(id,slot,v){ const r=row(id); r.names.find(n=>n.slot===slot).alias=v; markDirty(); }
+function selChange(id,slot,v){ const r=row(id); r.names.find(n=>n.slot===slot).selected=v; markDirty(); }
+
+function removeSection(r){
+  return `<div class="sec-stack"><p class="sm">Removing ${VENDORS[r.id].name} unlinks its devices from ${r.linked} vehicles. Past video and images stay in the Media Gallery.</p>
+    <div><button type="button" class="ds-btn ds-btn--outline ds-btn--danger ds-btn--sm" id="camtel-remove-vendor" onclick="confirmRemove('${r.id}')">Remove ${VENDORS[r.id].name}</button></div></div>`;
+}
+
+function addPanel(){
+  const added = state.rows.map(r=>r.id);
+  const opt = id=>{ const v=VENDORS[id]; const isAdded=added.includes(id); const soon=v.api==='soon';
+    const desc = soon?'Coming soon':isAdded?'Already connected':(v.uses.length===2?'Cameras and telematics':'Telematics only')+(v.api==='routeware'?' · set up by Routeware':'');
+    return `<button type="button" class="pick" role="radio" id="camtel-vendor-select-${id}" aria-checked="${state.pick===id}" ${(isAdded||soon)?'disabled':''} onclick="state.pick='${id}';render()"><span class="vlogo">${v.logo}</span><span class="pick-text"><strong>${v.name}</strong><span class="muted sm">${desc}</span></span></button>`; };
+  return `<div class="panel-head"><div><div class="panel-title">Add vendor</div><div class="muted sm">Pick the vendor to connect. You'll enter its details next.</div></div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--icon" id="camtel-panel-close" aria-label="Close panel" onclick="cancelAdd()">✕</button></div>
+    <div class="panel-body" style="padding:var(--ds-space-4)"><div class="pick-list" role="radiogroup" aria-label="Vendor">${Object.keys(VENDORS).map(opt).join('')}</div></div>
+    <div class="panel-foot"><button type="button" class="ds-btn ds-btn--outline ds-btn--neutral ds-btn--md" id="camtel-add-cancel" onclick="cancelAdd()">Cancel</button>
+      <button type="button" class="ds-btn ds-btn--solid ds-btn--primary ds-btn--md" id="camtel-add-continue" ${state.pick?'':'disabled'} onclick="continueAdd()">Continue</button></div>`;
+}
+function startAdd(){ state.adding=true; state.open=null; state.pick=null; render(); }
+function cancelAdd(){ state.adding=false; state.pick=null; render(); }
+function continueAdd(){
+  const id=state.pick; const r={id, status: VENDORS[id].api==='routeware'&&!state.howenKey?'managed':'not_tested', tested:'', account:'', cams:VENDORS[id].uses.includes('cameras'), tele:true, creds:{}, linked:0, vendorDevices:null, camsImported:'', names:null};
+  if(CAMERA_SLOTS[id]){ r.names=CAMERA_SLOTS[id].map(s=>({slot:s[0],label:s[1],alias:'',selected:false})); r.saved=JSON.stringify(r.names); }
+  state.rows.unshift(r); state.adding=false; state.pick=null; state.open=id;
+  state.sections={connection:true,uses:true,devices:false,names:false,remove:false}; markDirty(); render();
+}
+
+function renderPanel(){
+  const p=$('camtel-panel');
+  if(state.adding){ p.innerHTML=addPanel(); return; }
+  const r=row(state.open); if(!r){ p.innerHTML=''; return; }
+  const v=VENDORS[r.id];
+  const connSub = r.status==='managed'?'Managed by Routeware':r.status==='connected'?'Connected':r.status==='failed'?'Connection failed':'Not tested';
+  p.innerHTML = `<div class="panel-head"><div><div class="panel-title">${v.name}</div><div class="muted sm">${v.uses.length===2?'Cameras and telematics':'Telematics'}${hasVendorApi(r.id)?'':' · set up by Routeware'}</div></div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--icon" id="camtel-panel-close" aria-label="Close panel" onclick="closeRow()">✕</button></div>
+    <div class="panel-body"><div class="ds-accordion">
+      ${acc('connection','Connection',connSub,connectionSection(r))}
+      ${acc('uses','Use this vendor for',[r.cams?'Cameras':'',r.tele?'Telematics':''].filter(Boolean).join(' and ')||'Nothing yet',usesSection(r))}
+      ${acc('devices','Devices',hasVendorApi(r.id)?(r.vendorDevices==null?'Not imported':`${r.linked} of ${r.vendorDevices} linked`):`${r.linked} vehicles`,devicesSection(r))}
+      ${v.uses.includes('cameras')?acc('names','Camera names','Default names for new devices',namesSection(r)):''}
+      ${acc('remove','Remove vendor','',removeSection(r))}
+    </div></div>
+    <div class="panel-foot"><button type="button" class="ds-btn ds-btn--outline ds-btn--neutral ds-btn--md" id="camtel-panel-cancel" onclick="closeRow()">Cancel</button>
+      <button type="button" class="ds-btn ds-btn--solid ds-btn--primary ds-btn--md" id="camtel-panel-apply" onclick="applyRow('${r.id}')">Apply</button></div>`;
+}
+function openRow(id){ if(state.adding) return; state.open = state.open===id?null:id; state.sections={connection:true,uses:false,devices:false,names:false,remove:false}; render(); }
+function closeRow(){ state.open=null; render(); }
+
+function applyRow(id){
+  const r=row(id);
+  const changed = r.names && JSON.stringify(r.names)!==r.saved;
+  const keeping = Math.max(0, r.linked - Math.round(r.linked*0.22));
+  if(changed && r.linked>0){
+    confirmBox(`Update existing ${VENDORS[id].name} vehicles?`,
+      `${keeping} of ${r.linked} vehicles still use the previous names. The other ${r.linked-keeping} have their own names and won't change.`,
+      [['Cancel','outline','neutral','camtel-apply-cancel',()=>{}],
+       ['New devices only','outline','neutral','camtel-apply-new-only',()=>{ r.saved=JSON.stringify(r.names); finishApply(`Names saved for new ${VENDORS[id].name} devices`); }],
+       [`Update ${keeping} vehicles`,'solid','primary','camtel-apply-existing-confirm',()=>{ r.saved=JSON.stringify(r.names); finishApply(`Names updated on ${keeping} vehicles`); }]]);
+    return;
+  }
+  if(r.names) r.saved=JSON.stringify(r.names);
+  finishApply(`${VENDORS[id].name} settings applied`);
+}
+function finishApply(msg){ state.open=null; render(); toast(msg+'. Save to keep them.'); }
+function confirmRemove(id){
+  confirmBox(`Remove ${VENDORS[id].name}?`, `Its devices are unlinked from ${row(id).linked} vehicles and video requests to ${VENDORS[id].name} stop. Past video and images stay.`,
+    [['Cancel','outline','neutral','camtel-remove-cancel',()=>{}],[`Remove ${VENDORS[id].name}`,'solid','danger','camtel-remove-confirm',()=>{ state.rows=state.rows.filter(r=>r.id!==id); state.open=null; markDirty(); render(); toast(VENDORS[id].name+' removed. Save to confirm.'); }]]);
+}
+function confirmBox(title,desc,actions){
+  $('confirm-title').textContent=title; $('confirm-desc').textContent=desc;
+  const box=$('confirm-actions'); box.innerHTML='';
+  actions.forEach(a=>{ const b=document.createElement('button'); b.type='button'; b.className=`ds-btn ds-btn--${a[1]} ds-btn--${a[2]} ds-btn--md`; b.id=a[3]; b.textContent=a[0]; b.onclick=()=>{ $('confirm-backdrop').classList.add('hidden'); a[4](); }; box.appendChild(b); });
+  $('confirm-backdrop').classList.remove('hidden');
+}
+function saveAll(){ state.dirty=false; $('camtel-dirty').textContent='No unsaved changes'; closeDialog(); toast('Cameras & Telematics saved'); }
+
+function render(){
+  $('camtel-split').classList.toggle('open', !!(state.open||state.adding));
+  renderList(); renderPanel();
+}
+
+const IDS=['settings-cameras-telematics-enabled','settings-cameras-telematics-edit','camtel-dialog','camtel-add-vendor-button','camtel-close','camtel-vendor-row-{vendor}','camtel-status-{vendor}','camtel-vendor-select-{vendor}','camtel-add-continue','camtel-add-cancel','camtel-panel-close','camtel-section-connection','camtel-section-uses','camtel-section-devices','camtel-section-names','camtel-section-remove','camtel-samsara-org-id','camtel-{vendor}-api-key','camtel-{vendor}-api-key-show','camtel-geotab-database','camtel-geotab-server','camtel-geotab-username','camtel-geotab-password','camtel-test-connection','camtel-test-result','camtel-use-cameras','camtel-use-telematics','camtel-import-devices','camtel-device-link-{n}','camtel-refresh-cameras','camtel-camera-name-{slot}','camtel-camera-default-{slot}','camtel-remove-vendor','camtel-remove-confirm','camtel-panel-cancel','camtel-panel-apply','camtel-apply-existing-confirm','camtel-apply-new-only','camtel-cancel','camtel-save'];
+$('id-list').innerHTML = IDS.map(i=>`<code>${i}</code>`).join(' · ');
+setView('proposed');
+</script>
+</body>
+</html>
