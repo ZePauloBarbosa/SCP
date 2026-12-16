@@ -7,12 +7,16 @@ connection, Use this vendor for (Cameras / Telematics), Devices import, Camera n
 prompt, Remove vendor. Vendor features for Samsara and Motive; Howen "Managed by Routeware" with a mock switch for a
 per-vendor key. Built on @routeware/ui (routeware-design-system@e81af01; tokens unchanged since 6614ba6).
 v1.1 · 2026-12-16 · Devices: an unlinked device whose name matches a SmartCity vehicle now shows that vehicle pre-selected.
+v2 · 2026-12-16 · Restyled to the current SmartCity Portal (matched to QA /account-settings and the Navigation modal): header,
+light headings, underline fields with grey labels, react-select style dropdowns, centred modal title. Devices: a vehicle that
+already has a camera device (any camera vendor, saved or picked in this session) sits disabled at the bottom of the list with
+the vendor and device it is on.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cameras &amp; Telematics settings (v1 mock)</title>
+<title>Cameras &amp; Telematics settings (v2 mock)</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/ds-tokens.css">
 <style>
@@ -293,6 +297,88 @@ v1.1 · 2026-12-16 · Devices: an unlinked device whose name matches a SmartCity
 
   /* Toast */
   .ds-toast{position:fixed;right:var(--ds-space-6);bottom:var(--ds-space-6);background:var(--ds-color-surface-inverse);color:var(--ds-color-text-inverse);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-lg);padding:var(--ds-space-3) var(--ds-space-4);z-index:var(--ds-z-index-toast);font-size:var(--ds-font-size-md);}
+
+  /* ── v2: SmartCity Portal skin. Matched to QA /account-settings and its Navigation modal on 16 Dec 2026. ── */
+  body{background:var(--ds-color-surface-subtle);color:var(--ds-color-text);}
+  .topnav{height:calc(var(--ds-space-12) + var(--ds-space-1) + var(--ds-space-half) + var(--ds-space-px));padding:0;}
+  .topnav-inner{max-width:var(--ds-content-width-default);margin:0 auto;padding:0 var(--ds-space-4);width:100%;display:flex;align-items:center;justify-content:space-between;}
+  .sc-logo{display:flex;align-items:center;gap:var(--ds-space-1);color:var(--ds-color-text-inverse);font-size:var(--ds-font-size-2xl);font-weight:var(--ds-font-weight-semibold);letter-spacing:-0.5px;}
+  .sc-logo svg{width:var(--ds-space-6);height:var(--ds-space-6);}
+  .sc-nav{display:flex;gap:var(--ds-space-6);}
+  .sc-nav span{display:flex;align-items:center;gap:var(--ds-space-2);color:var(--ds-color-text-inverse);font-size:var(--ds-font-size-md);font-weight:var(--ds-font-weight-normal);}
+  .sc-nav svg{width:var(--ds-space-5);height:var(--ds-space-5);}
+  .sc-right{display:flex;align-items:center;gap:var(--ds-space-2);}
+  .sc-vendor-pill{background:var(--ds-color-surface-muted);color:var(--ds-color-text);border-radius:var(--ds-radius-md);font-size:var(--ds-font-size-sm);font-weight:var(--ds-font-weight-light);padding:var(--ds-space-half) var(--ds-space-1);}
+  .sc-gear{width:var(--ds-space-4);height:var(--ds-space-4);color:var(--ds-color-text-inverse);}
+  .ds-page-header{padding:var(--ds-space-6) 0 var(--ds-space-8);}
+  .ds-heading--1{font-size:var(--ds-font-size-display);font-weight:var(--ds-font-weight-light);}
+  .panel{border-radius:var(--ds-radius-none);box-shadow:var(--ds-shadow-sm);padding:var(--ds-space-6);}
+  .section-title{font-size:var(--ds-font-size-2xl);font-weight:var(--ds-font-weight-light);}
+  .feat-col{padding:0 var(--ds-space-6);border-right-color:var(--ds-color-border-subtle);}
+  .feat-col h4{font-size:var(--ds-font-size-xl);font-weight:var(--ds-font-weight-light);margin-bottom:var(--ds-space-3);}
+  .feat{min-height:calc(var(--ds-space-8) + var(--ds-space-half));padding:0;}
+  .feat .ds-checkbox{font-weight:var(--ds-font-weight-normal);}
+  .ds-checkbox__box{border-radius:var(--ds-radius-xs);border-color:var(--ds-color-border);}
+  .pencil{color:var(--ds-color-text-disabled);display:inline-flex;}
+  .pencil svg{width:var(--ds-space-3);height:var(--ds-space-3);}
+
+  /* Buttons as in the portal: navy solid, navy outline, 5px radius, normal weight */
+  .ds-btn{font-weight:var(--ds-font-weight-normal);}
+  .ds-btn--md{min-height:var(--ds-control-height-md);padding:0 var(--ds-space-6);}
+  .ds-btn--sm{padding:0 var(--ds-space-3);}
+  .ds-btn--outline.ds-btn--neutral{border-color:var(--ds-color-primary);color:var(--ds-color-primary);}
+  .ds-btn--outline.ds-btn--neutral:hover{background:var(--ds-color-surface-muted);}
+
+  /* Fields: underline, small grey label above (portal form fields) */
+  .ds-form-field{gap:0;}
+  .ds-form-field__label{font-size:var(--ds-font-size-sm);font-weight:var(--ds-font-weight-normal);color:var(--ds-color-text-disabled);}
+  .ds-input-outline{border:0;border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-none);padding:var(--ds-space-1) 0;min-height:var(--ds-control-height-md);font-size:var(--ds-font-size-md);font-weight:var(--ds-font-weight-light);background:transparent;}
+  .ds-input-outline::placeholder{color:var(--ds-color-text-disabled);}
+  .ds-input-outline:focus{border-bottom-color:var(--ds-color-primary);outline:none;}
+  .ds-input-outline:disabled{background:transparent;border-bottom-style:dashed;}
+  .pwd .ds-btn--link{right:0;}
+  .pwd .ds-input-outline{padding-right:var(--ds-space-8);}
+
+  /* Modal: centred light title, small boxed close, no header rule (portal Modal) */
+  .ds-dialog{border-radius:var(--ds-radius-xs);}
+  .ds-dialog__header{position:relative;flex-direction:column;align-items:center;text-align:center;border-bottom:0;padding:var(--ds-space-6) var(--ds-space-8) var(--ds-space-3);}
+  .ds-dialog__title{font-size:var(--ds-font-size-2xl);line-height:var(--ds-line-height-2xl);font-weight:var(--ds-font-weight-light);}
+  .ds-dialog__description{font-size:var(--ds-font-size-md);font-weight:var(--ds-font-weight-light);}
+  .sc-close{position:absolute;top:var(--ds-space-2);right:var(--ds-space-2);width:var(--ds-space-4);height:var(--ds-space-4);border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-xs);background:var(--ds-color-surface);color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;}
+  .sc-close:hover{color:var(--ds-color-text);}
+  .ds-dialog__footer{border-top-color:var(--ds-color-border-subtle);}
+  .camtel-toolbar{display:flex;align-items:center;justify-content:space-between;padding:0 var(--ds-space-4) var(--ds-space-3);}
+  #confirm-backdrop .ds-dialog__header{padding-bottom:var(--ds-space-4);}
+
+  /* Tables: light grey uppercase header band, hairline rows (portal tables) */
+  .list-wrap,.panel-wrap{border-radius:var(--ds-radius-xs);border-color:var(--ds-color-border-subtle);}
+  .vtable th,.mini th{background:var(--ds-color-surface-subtle);font-size:var(--ds-font-size-xs);font-weight:var(--ds-font-weight-normal);color:var(--ds-color-text-muted);text-transform:uppercase;padding:var(--ds-space-2) var(--ds-space-3);border-bottom:0;}
+  .vtable td{font-weight:var(--ds-font-weight-light);}
+  .vname{font-weight:var(--ds-font-weight-normal);}
+  .mini td{padding:var(--ds-space-1) var(--ds-space-3);border-bottom-color:var(--ds-color-border-subtle);font-weight:var(--ds-font-weight-light);}
+  .panel-head{border-bottom-color:var(--ds-color-border-subtle);}
+  .panel-title{font-size:var(--ds-font-size-xl);font-weight:var(--ds-font-weight-light);}
+  .ds-accordion__item{border-bottom-color:var(--ds-color-border-subtle);}
+  .ds-accordion__trigger{font-weight:var(--ds-font-weight-normal);}
+  .vlogo{border-radius:var(--ds-radius-xs);}
+
+  /* Select, as react-select in the portal: underline control, navy chevron, white menu, navy selected option */
+  .sc-select{position:relative;min-width:calc(var(--ds-space-18) + var(--ds-space-12));}
+  .sc-select__control{display:flex;align-items:center;gap:var(--ds-space-1);width:100%;background:transparent;border:0;border-bottom:var(--ds-border-width-thin) solid var(--ds-color-primary);border-radius:var(--ds-radius-none);padding:var(--ds-space-1) 0;min-height:var(--ds-control-height-md);font-family:inherit;font-size:var(--ds-font-size-md);font-weight:var(--ds-font-weight-light);color:var(--ds-color-text);cursor:pointer;text-align:left;}
+  .sc-select__value{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sc-select__value.ph{color:var(--ds-color-text-disabled);}
+  .sc-select__clear{color:var(--ds-color-text-disabled);padding:0 var(--ds-space-half);font-size:var(--ds-font-size-lg);line-height:1;}
+  .sc-select__clear:hover{color:var(--ds-color-text);}
+  .sc-select__chev{width:var(--ds-space-3);height:var(--ds-space-3);color:var(--ds-color-primary);flex-shrink:0;transition:transform var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);}
+  .sc-select.open .sc-select__chev{transform:rotate(180deg);}
+  .sc-select__menu{position:fixed;background:var(--ds-color-surface);box-shadow:var(--ds-shadow-md);border-radius:var(--ds-radius-xs);z-index:var(--ds-z-index-toast);max-height:calc(var(--ds-space-18) * 3);overflow-y:auto;}
+  .sc-select__opt{display:flex;justify-content:space-between;align-items:baseline;gap:var(--ds-space-3);padding:var(--ds-space-2) var(--ds-space-3);font-size:var(--ds-font-size-sm);font-weight:var(--ds-font-weight-light);color:var(--ds-color-text);cursor:pointer;}
+  .sc-select__opt:hover{background:var(--ds-color-surface-muted);}
+  .sc-select__opt[aria-selected="true"]{background:var(--ds-color-primary);color:var(--ds-color-primary-contrast);}
+  .sc-select__opt[aria-disabled="true"]{color:var(--ds-color-text-disabled);cursor:not-allowed;background:transparent;}
+  .sc-select__meta{font-size:var(--ds-font-size-xs);white-space:nowrap;}
+  .sc-select__group{padding:var(--ds-space-2) var(--ds-space-3) var(--ds-space-1);font-size:var(--ds-font-size-xs);text-transform:uppercase;color:var(--ds-color-text-muted);border-top:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);}
+  .sc-select__empty{padding:var(--ds-space-2) var(--ds-space-3);font-size:var(--ds-font-size-sm);color:var(--ds-color-text-disabled);}
 </style>
 </head>
 <body>
@@ -310,10 +396,16 @@ v1.1 · 2026-12-16 · Devices: an unlinked device whose name matches a SmartCity
   <span class="muted">Mock controls only. Not product.</span>
 </div>
 
-<div class="topnav">
-  <span class="logo">Routeware</span>
-  <span class="navlink">DISPATCH</span><span class="navlink">CUSTOMERS</span><span class="navlink active">FLEET</span><span class="navlink">INSIGHTS</span>
-</div>
+<div class="topnav"><div class="topnav-inner">
+  <span class="sc-logo"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="var(--ds-color-accent)"/><path d="M9 21V12a4 4 0 0 1 4-4h7m-3-3 3 3-3 3" fill="none" stroke="var(--ds-color-text-inverse)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Routeware</span>
+  <nav class="sc-nav">
+    <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="9"/><path d="M7 6v8l3-2 3 2V6"/></svg>DISPATCH</span>
+    <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="8" r="2.5"/><path d="M5.5 15a4.5 4.5 0 0 1 9 0"/></svg>CUSTOMERS</span>
+    <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="9"/><path d="M5 12h7V8h2l2 3v1h-1M7 13.5h0m6 0h0"/></svg>FLEET</span>
+    <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="9"/><path d="M7 14v-3m3 3V7m3 7v-5"/></svg>INSIGHTS</span>
+  </nav>
+  <span class="sc-right"><span class="sc-vendor-pill">Eli QA - Modesto</span><svg class="sc-gear" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="10" cy="10" r="3"/><path d="M10 1.5v3m0 11v3M1.5 10h3m11 0h3M4 4l2.1 2.1m7.8 7.8L16 16M4 16l2.1-2.1m7.8-7.8L16 4"/></svg></span>
+</div></div>
 
 <div class="page">
   <div class="ds-page-header">
@@ -334,7 +426,7 @@ v1.1 · 2026-12-16 · Devices: an unlinked device whose name matches a SmartCity
         <h4>Fleet Management</h4>
         <div class="feat new proposed-only" id="feat-camtel-row">
           <label class="ds-checkbox"><input type="checkbox" id="settings-cameras-telematics-enabled" checked onchange="syncFeature(this)"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Cameras &amp; Telematics</label>
-          <button type="button" class="pencil" id="settings-cameras-telematics-edit" title="Edit Feature" onclick="openDialog()">✎</button>
+          <button type="button" class="pencil" id="settings-cameras-telematics-edit" title="Edit Feature" onclick="openDialog()"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2L5.2 13.6 1.5 14.5l.9-3.7z"/></svg></button>
         </div>
         <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Post Trip Inspection</label></div>
         <div class="feat"><label class="ds-checkbox"><input type="checkbox" checked><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Pre Trip Inspection</label></div>
@@ -358,14 +450,14 @@ v1.1 · 2026-12-16 · Devices: an unlinked device whose name matches a SmartCity
       </div>
       <div class="feat-col">
         <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Howen Camera Integration</label></div>
-        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Motive Configuration</label><span class="pencil">✎</span></div>
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Motive Configuration</label><span class="pencil"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2L5.2 13.6 1.5 14.5l.9-3.7z"/></svg></span></div>
         <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>ReCollect Configuration</label></div>
       </div>
       <div class="feat-col">
-        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Samsara Configuration</label><span class="pencil">✎</span></div>
-        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Surfsight Configuration</label><span class="pencil">✎</span></div>
-        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Telematics Device Data</label><span class="pencil">✎</span></div>
-        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Vision Configuration</label><span class="pencil">✎</span></div>
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Samsara Configuration</label><span class="pencil"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2L5.2 13.6 1.5 14.5l.9-3.7z"/></svg></span></div>
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Surfsight Configuration</label><span class="pencil"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2L5.2 13.6 1.5 14.5l.9-3.7z"/></svg></span></div>
+        <div class="feat gone today-only"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Telematics Device Data</label><span class="pencil"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2L5.2 13.6 1.5 14.5l.9-3.7z"/></svg></span></div>
+        <div class="feat"><label class="ds-checkbox"><input type="checkbox"><span class="ds-checkbox__box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span>Vision Configuration</label><span class="pencil"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2L5.2 13.6 1.5 14.5l.9-3.7z"/></svg></span></div>
       </div>
     </div>
     <div class="ds-alert ds-alert--soft ds-alert--warning today-only" style="margin-top:var(--ds-space-4)">
@@ -381,6 +473,7 @@ v1.1 · 2026-12-16 · Devices: an unlinked device whose name matches a SmartCity
         <li>One feature, <strong>Cameras &amp; Telematics</strong>, replaces Samsara Configuration, Motive Configuration, Howen Camera Integration, Surfsight Configuration and Telematics Device Data. It sits in the customer's own Features (Fleet Management). Vision Configuration stays: it holds WasteVision device settings, not a vendor.</li>
         <li>The pencil opens a dialog listing the vendors this account connects to. <strong>Add vendor</strong> puts a new row at the top and asks which vendor; the rest opens after Continue.</li>
         <li>Clicking a row narrows the list and opens that vendor's settings on the right, the same pattern as Pickup Exceptions. There are no row checkboxes: one vendor is edited at a time.</li>
+        <li><strong>Devices</strong> links each imported device to a SmartCity vehicle. A vehicle has one camera device across all camera vendors: a vehicle already on Samsara shows greyed out at the bottom of Motive's list, with the device it's on. Telematics-only vendors (Geotab) don't take a vehicle out of the camera list.</li>
         <li><strong>Connection</strong> holds the vendor's credentials. Test connection is optional: an admin can save without it, and the row then shows <em>Not tested</em>.</li>
         <li><strong>Vendor features</strong> (Test connection, Import devices, Import camera list, recording channels) need an API that answers for this customer only. Samsara and Motive have that today. Howen shows <em>Managed by Routeware</em> until it has one API key per vendor; the mock switch at the top shows what changes then.</li>
         <li><strong>Camera names</strong> is the template for the vendor. It applies when a device from that vendor is added to a vehicle, and each vehicle can still change its own names. Saving a changed template asks whether to update vehicles that still use the old names.</li>
@@ -421,11 +514,10 @@ v1.1 · 2026-12-16 · Devices: an unlinked device whose name matches a SmartCity
         <div class="ds-dialog__title" id="camtel-title">Cameras &amp; Telematics</div>
         <div class="ds-dialog__description">Connect the camera and telematics vendors this account uses. Each vendor is set up once here.</div>
       </div>
-      <div class="ds-dialog__header-actions">
-        <button type="button" class="ds-btn ds-btn--solid ds-btn--primary ds-btn--md" id="camtel-add-vendor-button" onclick="startAdd()">+ Add vendor</button>
-        <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--icon" id="camtel-close" aria-label="Close" onclick="closeDialog()">✕</button>
-      </div>
+      <button type="button" class="sc-close" id="camtel-close" aria-label="Close" onclick="closeDialog()">×</button>
     </div>
+    <div class="camtel-toolbar"><span class="muted sm">Vendors connected to this account</span>
+      <button type="button" class="ds-btn ds-btn--solid ds-btn--primary ds-btn--md" id="camtel-add-vendor-button" onclick="startAdd()">Add Vendor</button></div>
     <div class="ds-dialog__body split" id="camtel-split">
       <div class="list-wrap" id="camtel-list"></div>
       <div class="panel-wrap" id="camtel-panel"></div>
@@ -464,8 +556,13 @@ const CAMERA_SLOTS = {
   howen:[1,2,3,4,5,6,7,8].map(n=>['ch'+n,'Channel '+n, n===1?'Front':(n===2?'Hopper':'')])
 };
 const HOWEN_RECORDING = ['ch1','ch2','ch3','ch4'];
+// Mock fleet and the camera device each vehicle already has (saved). One camera device per vehicle, across all camera vendors.
+const FLEET = ['201','205','214','233','240','RO-12','RO-15','Unit 41','Unit 42','Unit 43','118','122'];
+const CAM_LINKS = {'201':{v:'samsara',d:'VG54-1A01'},'205':{v:'samsara',d:'VG54-1A05'},'240':{v:'samsara',d:'VG54-2B40'},'Unit 43':{v:'motive',d:'M-11801'},'RO-15':{v:'howen',d:'HW-5521'},'118':{v:'howen',d:'HW-5502'},'122':{v:'howen',d:'HW-5507'}};
+const DEVICE_SAMPLES = {samsara:[['VG54-7X2K','Truck 214','214'],['VG54-9P1M','Truck 233',''],['CM32-4R8D','RO-12','']], other:[['M-11829','Unit 41','Unit 41'],['M-11830','Unit 42','']]};
 
 let state = {
+  camLinks: JSON.parse(JSON.stringify(CAM_LINKS)), picks:{'samsara|VG54-7X2K':'214','motive|M-11829':'Unit 41'}, openSel:null,
   view:'proposed', howenKey:false, open:null, adding:false, pick:null, dirty:false,
   sections:{connection:true, uses:false, devices:false, names:false, remove:false},
   rows:[
@@ -613,16 +710,36 @@ function devicesSection(r){
       <div class="btn-row"><button type="button" class="ds-btn ds-btn--outline ds-btn--neutral ds-btn--sm" id="camtel-import-devices" ${r.status!=='connected'?'disabled':''} onclick="importDevices('${r.id}')">Import devices</button>${r.status!=='connected'?'<span class="muted sm">Test the connection first.</span>':''}</div></div>`;
   }
   const unlinked = r.vendorDevices - r.linked;
-  const samples = r.id==='samsara' ? [['VG54-7X2K','Truck 214','214'],['VG54-9P1M','Truck 233',''],['CM32-4R8D','RO-12','']] : [['M-11829','Unit 41',''],['M-11830','Unit 42','']];
-  const opts = sel => ['','201','214','233','RO-12','Unit 41','Unit 42'].map(o=>`<option${o===''?' value=""':''}${o!==''&&o===sel?' selected':''}>${o||'Pick a vehicle'}</option>`).join('');
+  const linkedDevs = Object.values(state.camLinks).map(l=>l.v+'|'+l.d);
+  const samples = (DEVICE_SAMPLES[r.id]||DEVICE_SAMPLES.other).filter(s=>!linkedDevs.includes(r.id+'|'+s[0]));
   return `<div class="sec-stack">
     <div class="btn-row"><span class="sm"><strong>${r.vendorDevices}</strong> devices in ${VENDORS[r.id].name} · <strong>${r.linked}</strong> linked to a SmartCity vehicle · <strong>${unlinked}</strong> not linked</span>
       <button type="button" class="ds-btn ds-btn--ghost ds-btn--neutral ds-btn--sm" id="camtel-import-devices" style="margin-left:auto" onclick="importDevices('${r.id}')">↻ Refresh</button></div>
     ${unlinked>0?`<table class="mini"><thead><tr><th>${VENDORS[r.id].name} device</th><th>Name in ${VENDORS[r.id].name}</th><th>SmartCity vehicle</th></tr></thead><tbody>
-      ${samples.slice(0,Math.min(unlinked,samples.length)).map((s,i)=>`<tr><td class="sm">${s[0]}</td><td class="sm">${s[1]}</td><td><select class="ds-input-outline" id="camtel-device-link-${i}" onchange="markDirty()">${opts(s[2])}</select>${s[2]?'<span class="xs muted">Suggested: same name</span>':''}</td></tr>`).join('')}
-    </tbody></table><p class="muted xs">One device per vehicle. A device already on another vehicle can't be picked here or on the vehicle page.</p>`:''}
+      ${samples.slice(0,Math.min(unlinked,samples.length)).map((s,i)=>`<tr><td class="sm">${s[0]}</td><td class="sm">${s[1]}</td><td>${vehSelect(r.id,s[0],i)}${s[2]&&state.picks[r.id+'|'+s[0]]===s[2]?'<span class="xs muted">Suggested: same name</span>':''}</td></tr>`).join('')}
+    </tbody></table><p class="muted xs">One camera device per vehicle. A vehicle that already has a camera device, from this vendor or another, sits greyed out at the bottom of the list with the device it has.</p>`:''}
   </div>`;
 }
+function vehicleOpts(v,d){
+  const key=v+'|'+d, mine=state.picks[key]||'', isCam=VENDORS[v].uses.includes('cameras'), taken={};
+  if(isCam) Object.entries(state.camLinks).forEach(([veh,l])=>{ taken[veh]=`On ${VENDORS[l.v].name} · ${l.d}`; });
+  Object.entries(state.picks).forEach(([k,veh])=>{ if(!veh||k===key) return; const [pv,pd]=k.split('|'); const same = isCam ? VENDORS[pv].uses.includes('cameras') : pv===v; if(same) taken[veh]=`Picked for ${VENDORS[pv].name} · ${pd}`; });
+  return {mine, free:FLEET.filter(x=>!taken[x]).map(x=>({value:x})), busy:FLEET.filter(x=>taken[x]).map(x=>({value:x,meta:taken[x],disabled:true}))};
+}
+const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const CHEV = '<svg class="sc-select__chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
+function vehSelect(v,d,i){
+  const id='camtel-device-link-'+i, {mine,free,busy}=vehicleOpts(v,d), open=state.openSel===id;
+  const opt=o=>`<div class="sc-select__opt" role="option" id="${id}-opt-${slug(o.value)}" aria-selected="${o.value===mine}" ${o.disabled?'aria-disabled="true"':`onclick="pickVeh('${v}','${d}','${o.value}')"`}><span>${esc(o.value)}</span>${o.meta?`<span class="sc-select__meta">${esc(o.meta)}</span>`:''}</div>`;
+  return `<div class="sc-select ${open?'open':''}"><button type="button" class="sc-select__control" id="${id}" aria-haspopup="listbox" aria-expanded="${open}" onclick="toggleSel(event,'${id}')"><span class="sc-select__value ${mine?'':'ph'}">${mine?esc(mine):'Select vehicle'}</span>${mine?`<span class="sc-select__clear" id="${id}-clear" role="button" aria-label="Clear" onclick="event.stopPropagation();pickVeh('${v}','${d}','')">×</span>`:''}${CHEV}</button>
+    ${open?`<div class="sc-select__menu" role="listbox" id="${id}-menu">${free.map(opt).join('')||'<div class="sc-select__empty">Every vehicle has a camera device</div>'}${busy.length?`<div class="sc-select__group">Already has a camera device</div>${busy.map(opt).join('')}`:''}</div>`:''}</div>`;
+}
+function keepScroll(fn){ const b=document.querySelector('#camtel-panel .panel-body'); const t=b?b.scrollTop:0; fn(); const b2=document.querySelector('#camtel-panel .panel-body'); if(b2) b2.scrollTop=t; placeMenu(); }
+function placeMenu(){ if(!state.openSel) return; const m=$(state.openSel+'-menu'), c=$(state.openSel); if(!m||!c) return; const b=c.getBoundingClientRect(); m.style.left=b.left+'px'; m.style.top=b.bottom+'px'; m.style.minWidth=b.width+'px'; }
+function toggleSel(e,id){ e.stopPropagation(); state.openSel = state.openSel===id?null:id; keepScroll(renderPanel); }
+function pickVeh(v,d,veh){ state.picks[v+'|'+d]=veh; state.openSel=null; markDirty(); keepScroll(renderPanel); }
+document.addEventListener('click',e=>{ if(state.openSel && !e.target.closest('.sc-select')){ state.openSel=null; keepScroll(renderPanel); } });
+document.addEventListener('scroll',()=>placeMenu(),true);
 function importDevices(id){ const r=row(id); r.vendorDevices = id==='samsara'?21:id==='motive'?12:id==='howen'?6:9; toast(`Imported ${r.vendorDevices} devices from ${VENDORS[id].name}`); renderPanel(); }
 
 function namesSection(r){
@@ -717,14 +834,17 @@ function confirmBox(title,desc,actions){
   actions.forEach(a=>{ const b=document.createElement('button'); b.type='button'; b.className=`ds-btn ds-btn--${a[1]} ds-btn--${a[2]} ds-btn--md`; b.id=a[3]; b.textContent=a[0]; b.onclick=()=>{ $('confirm-backdrop').classList.add('hidden'); a[4](); }; box.appendChild(b); });
   $('confirm-backdrop').classList.remove('hidden');
 }
-function saveAll(){ state.dirty=false; $('camtel-dirty').textContent='No unsaved changes'; closeDialog(); toast('Cameras & Telematics saved'); }
+function saveAll(){
+  Object.entries(state.picks).forEach(([k,veh])=>{ if(!veh) return; const [v,d]=k.split('|'); if(VENDORS[v].uses.includes('cameras')){ state.camLinks[veh]={v,d}; const r=row(v); if(r) r.linked++; } });
+  state.picks={}; state.openSel=null;
+  state.dirty=false; $('camtel-dirty').textContent='No unsaved changes'; closeDialog(); toast('Cameras & Telematics saved'); }
 
 function render(){
   $('camtel-split').classList.toggle('open', !!(state.open||state.adding));
   renderList(); renderPanel();
 }
 
-const IDS=['settings-cameras-telematics-enabled','settings-cameras-telematics-edit','camtel-dialog','camtel-add-vendor-button','camtel-close','camtel-vendor-row-{vendor}','camtel-status-{vendor}','camtel-vendor-select-{vendor}','camtel-add-continue','camtel-add-cancel','camtel-panel-close','camtel-section-connection','camtel-section-uses','camtel-section-devices','camtel-section-names','camtel-section-remove','camtel-samsara-org-id','camtel-{vendor}-api-key','camtel-{vendor}-api-key-show','camtel-geotab-database','camtel-geotab-server','camtel-geotab-username','camtel-geotab-password','camtel-test-connection','camtel-test-result','camtel-use-cameras','camtel-use-telematics','camtel-import-devices','camtel-device-link-{n}','camtel-refresh-cameras','camtel-camera-name-{slot}','camtel-camera-default-{slot}','camtel-remove-vendor','camtel-remove-confirm','camtel-panel-cancel','camtel-panel-apply','camtel-apply-existing-confirm','camtel-apply-new-only','camtel-cancel','camtel-save'];
+const IDS=['settings-cameras-telematics-enabled','settings-cameras-telematics-edit','camtel-dialog','camtel-add-vendor-button','camtel-close','camtel-vendor-row-{vendor}','camtel-status-{vendor}','camtel-vendor-select-{vendor}','camtel-add-continue','camtel-add-cancel','camtel-panel-close','camtel-section-connection','camtel-section-uses','camtel-section-devices','camtel-section-names','camtel-section-remove','camtel-samsara-org-id','camtel-{vendor}-api-key','camtel-{vendor}-api-key-show','camtel-geotab-database','camtel-geotab-server','camtel-geotab-username','camtel-geotab-password','camtel-test-connection','camtel-test-result','camtel-use-cameras','camtel-use-telematics','camtel-import-devices','camtel-device-link-{n}','camtel-device-link-{n}-clear','camtel-device-link-{n}-opt-{vehicle}','camtel-refresh-cameras','camtel-camera-name-{slot}','camtel-camera-default-{slot}','camtel-remove-vendor','camtel-remove-confirm','camtel-panel-cancel','camtel-panel-apply','camtel-apply-existing-confirm','camtel-apply-new-only','camtel-cancel','camtel-save'];
 $('id-list').innerHTML = IDS.map(i=>`<code>${i}</code>`).join(' · ');
 setView('proposed');
 </script>
