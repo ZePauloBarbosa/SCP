@@ -6,6 +6,11 @@ to SmartCity fields; or the change is described in a sentence; a preview with Ap
 applied (Partially Completed, failed-rows download) and cancelled states. Built on @routeware/ui
 (routeware-design-system@e81af01; tokens unchanged since 6614ba6). Customers page and Customer Import window taken from
 vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
+v2 · 2026-12-17 · Product owner click-through and persona critique: helper line under Customer Import in More; preview
+"Distance moved (old pin to new pin)", click a change to see that pin on a street map with a Map/Satellite switch;
+"Download current values" before Apply; change report and audit (Updated by, Source) after Apply, for files and sentences;
+failed-rows file holds only the 12 rows, with her columns and a Reason column; "Upload the 12 fixed rows"; sentence path
+gets a follow-up question when unclear and a refusal with a reason when out of scope.
 -->
 <html lang="en">
 <head>
@@ -114,6 +119,7 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
   .tbl tbody tr:nth-child(even) td{background:var(--ds-color-surface-subtle);}
   .tbl code,.notes code{font-family:var(--ds-font-family-mono);font-size:var(--ds-font-size-xs);background:var(--ds-color-surface-muted);border-radius:var(--ds-radius-sm);padding:0 var(--ds-space-half);}
   .num{text-align:right;}
+  .tbl td.trunc{max-width:calc(var(--ds-space-18) * 2.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
   /* Preview layout */
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--ds-space-3);}
@@ -131,6 +137,22 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
   .map{width:100%;height:auto;display:block;border-radius:var(--ds-radius-sm);}
   .dt{display:grid;grid-template-columns:auto 1fr;gap:var(--ds-space-1) var(--ds-space-4);}
   .dt dt{color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);}
+
+  .more-menu button small{display:block;color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
+  .tbl tr.pick{cursor:pointer;}
+  .tbl tr.pick:hover td{background:var(--ds-color-interactive-hover);}
+  .tbl tr.pick.sel td{background:var(--ds-color-primary-subtle);}
+  .tbl tr.pick.sel td:first-child{box-shadow:inset var(--ds-space-half) 0 0 var(--ds-color-primary);}
+  .box-head{display:flex;justify-content:space-between;align-items:center;gap:var(--ds-space-2);margin-bottom:var(--ds-space-2);}
+  .box-head h4{margin:0;}
+  .map-sat .m-ground{fill:var(--ds-color-success-strong);} .map-sat .m-road{fill:var(--ds-color-neutral-strong);} .map-sat .m-house{fill:var(--ds-color-neutral-hover);} .map-sat .m-label{fill:var(--ds-color-text-inverse);}
+  .m-ground{fill:var(--ds-color-surface-subtle);} .m-road{fill:var(--ds-color-border);} .m-house{fill:var(--ds-color-neutral-subtle);stroke:var(--ds-color-border-strong);} .m-label{fill:var(--ds-color-text-muted);font-size:var(--ds-font-size-xs);font-family:var(--ds-font-family-body);}
+  .legend{display:flex;gap:var(--ds-space-3);color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);margin-top:var(--ds-space-1);}
+  .dot{display:inline-block;width:var(--ds-space-2);height:var(--ds-space-2);border-radius:var(--ds-radius-circle);margin-right:var(--ds-space-1);vertical-align:middle;}
+  .ds-alert--soft.ds-alert--warning{border-color:var(--ds-color-warning);background:var(--ds-color-warning-subtle);}
+  .ds-alert--soft.ds-alert--danger{border-color:var(--ds-color-danger);background:var(--ds-color-danger-subtle);}
+  .chips{display:flex;gap:var(--ds-space-2);flex-wrap:wrap;}
+  .ds-btn--sm{min-height:var(--ds-control-height-sm);padding:0 var(--ds-space-2);font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
 
   /* Test moment highlight (mock only) */
   body.tm .test-moment{outline:var(--ds-border-width-thick) dashed var(--ds-color-warning);outline-offset:var(--ds-space-1);border-radius:var(--ds-radius-md);}
@@ -159,6 +181,8 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
     <button data-step="cancelled">5 Cancelled</button>
     <button data-step="prompt">6 Describe</button>
     <button data-step="prompt-preview">7 Preview (sentence)</button>
+    <button data-step="prompt-unclear">8 Not clear</button>
+    <button data-step="prompt-refused">9 Not allowed</button>
   </div>
   <label><input type="checkbox" id="mock-test-moment-toggle"> Show test moment</label>
 </div>
@@ -178,7 +202,7 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
     <div class="actions">
       <span id="customers-more-button"><button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="customers-more-toggle">More ▾</button></span>
       <div class="more-menu hidden" id="customers-more-menu">
-        <button id="customer-import-button">Customer Import</button>
+        <button id="customer-import-button">Customer Import<small>Add or update customers, locations and services from a file</small></button>
         <button id="customer-account-status-upload-button">Account Status Upload</button>
         <button>ESRI Import</button>
         <button id="customer-proximity-search-button">Customer Proximity Search</button>
@@ -211,12 +235,14 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
         <li>Any file with its own column names (F13) and a typed sentence (F15) are P0, both Needs evidence.</li>
         <li>Apply sends the batch to the existing queue; staff keep working. That counts as real time.</li>
         <li>Preview with Cancel is enough for launch; undo is P1.</li>
+        <li>Change report and audit (who, when, before, after, source) are P0.</li>
+        <li>The street and satellite map in the preview is Needs evidence: it needs map tiles in the window.</li>
         <li>Launch fields: pickup latitude and longitude; service container count, container size, effective date, day.</li>
       </ul>
     </div>
     <div class="note-card wide">
       <h3>Element ids (dev AC and Pendo contract)</h3>
-      <p><code>customer-import-button</code> <code>bulk-update-dialog</code> <code>bulk-update-close-button</code> <code>bulk-update-mode-control</code> <code>bulk-update-mode-add</code> <code>bulk-update-mode-update</code> <code>bulk-update-drop-area</code> <code>bulk-update-browse-button</code> <code>bulk-update-describe-button</code> <code>bulk-update-history-table</code> <code>bulk-update-download-sample-button</code> <code>bulk-update-upload-file-button</code> <code>bulk-update-column-map-table</code> <code>bulk-update-column-select-1</code> to <code>-4</code> <code>bulk-update-map-back-button</code> <code>bulk-update-check-rows-button</code> <code>bulk-update-preview-tab-changes</code> <code>bulk-update-preview-tab-failed</code> <code>bulk-update-preview-cancel-button</code> <code>bulk-update-preview-apply-button</code> <code>bulk-update-failed-rows-download</code> <code>bulk-update-upload-fixed-button</code> <code>bulk-update-review-again-button</code> <code>bulk-update-prompt-input</code> <code>bulk-update-prompt-understood</code> <code>bulk-update-prompt-back-button</code> <code>bulk-update-prompt-review-button</code> <code>bulk-update-prompt-cancel-button</code> <code>bulk-update-prompt-apply-button</code></p>
+      <p><code>customer-import-button</code> <code>bulk-update-dialog</code> <code>bulk-update-close-button</code> <code>bulk-update-mode-control</code> <code>bulk-update-mode-add</code> <code>bulk-update-mode-update</code> <code>bulk-update-drop-area</code> <code>bulk-update-browse-button</code> <code>bulk-update-describe-button</code> <code>bulk-update-history-table</code> <code>bulk-update-download-sample-button</code> <code>bulk-update-upload-file-button</code> <code>bulk-update-column-map-table</code> <code>bulk-update-column-select-1</code> to <code>-4</code> <code>bulk-update-map-back-button</code> <code>bulk-update-check-rows-button</code> <code>bulk-update-preview-tab-changes</code> <code>bulk-update-preview-tab-failed</code> <code>bulk-update-preview-cancel-button</code> <code>bulk-update-preview-apply-button</code> <code>bulk-update-failed-rows-download</code> <code>bulk-update-upload-fixed-button</code> <code>bulk-update-review-again-button</code> <code>bulk-update-prompt-input</code> <code>bulk-update-prompt-understood</code> <code>bulk-update-prompt-back-button</code> <code>bulk-update-prompt-review-button</code> <code>bulk-update-prompt-cancel-button</code> <code>bulk-update-prompt-apply-button</code> <code>bulk-update-preview-map</code> <code>bulk-update-map-style</code> <code>bulk-update-map-style-map</code> <code>bulk-update-map-style-satellite</code> <code>bulk-update-download-current-values-button</code> <code>bulk-update-change-report-download</code> <code>bulk-update-prompt-question</code> <code>bulk-update-prompt-answer</code> <code>bulk-update-prompt-answer-button</code> <code>bulk-update-prompt-refusal</code> <code>bulk-update-prompt-rewrite-button</code></p>
     </div>
     <div class="note-card wide">
       <h3>Design system</h3>
@@ -247,10 +273,10 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
         <div class="or">or</div>
         <div><button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-describe-button" data-go="prompt">Describe the change in a sentence</button></div>
         <table class="tbl" id="bulk-update-history-table">
-          <thead><tr><th>File</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Date &amp; Time</th></tr></thead>
+          <thead><tr><th>File or sentence</th><th>Source</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Change report</th><th>Updated by<br><span style="text-transform:none;font-weight:var(--ds-font-weight-normal)">name and email</span></th><th>Date &amp; Time</th></tr></thead>
           <tbody>
-            <tr><td>mon-1274-yardwaste.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">1,146</td><td class="num">1,146</td><td class="num">0</td><td></td><td>12/14/2026 4:12 PM</td></tr>
-            <tr><td>new-accounts-dec.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">84</td><td class="num">84</td><td class="num">0</td><td></td><td>12/02/2026 9:30 AM</td></tr>
+            <tr><td class="trunc" title="Set the effective date to 01/05/2027 for every bi-weekly yard waste service on route 1274">"Set the effective date to 01/05/2027 for every bi-weekly yard waste service on route 1274"</td><td>Sentence</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">1,146</td><td class="num">1,143</td><td class="num">0</td><td></td><td><button class="ds-btn--link">Download</button></td><td><span title="mortega@city.example.gov">Marisol Ortega</span></td><td>12/14/2026 4:12 PM</td></tr>
+            <tr><td>new-accounts-dec.xlsx</td><td>File (add new)</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">84</td><td class="num">84</td><td class="num">0</td><td></td><td><button class="ds-btn--link">Download</button></td><td><span title="devon.harris@routeware.example">Devon Harris</span></td><td>12/02/2026 9:30 AM</td></tr>
           </tbody>
         </table>
       </div>
@@ -292,18 +318,30 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
           <div class="stat"><b>0</b><span>other fields touched</span></div>
         </div>
         <div class="split">
-          <div class="box">
-            <h4>Where the pins move</h4>
-            <svg class="map" viewBox="0 0 400 200" role="img" aria-label="Map: gray pins today on lanes behind the houses, blue pins after Apply on the street curb">
-              <rect x="0" y="0" width="400" height="200" fill="var(--ds-color-surface-subtle)"/>
-              <rect x="0" y="92" width="400" height="18" fill="var(--ds-color-border)"/>
-              <rect x="190" y="0" width="16" height="200" fill="var(--ds-color-border)"/>
-              <g fill="var(--ds-color-neutral-subtle)" stroke="var(--ds-color-border-strong)"><rect x="30" y="40" width="40" height="34"/><rect x="95" y="40" width="40" height="34"/><rect x="230" y="40" width="40" height="34"/><rect x="300" y="40" width="40" height="34"/><rect x="30" y="128" width="40" height="34"/><rect x="95" y="128" width="40" height="34"/><rect x="230" y="128" width="40" height="34"/><rect x="300" y="128" width="40" height="34"/></g>
-              <g stroke="var(--ds-color-text-muted)" stroke-dasharray="3 3"><line x1="50" y1="22" x2="50" y2="88"/><line x1="115" y1="22" x2="115" y2="88"/><line x1="250" y1="22" x2="250" y2="88"/><line x1="320" y1="22" x2="320" y2="88"/><line x1="50" y1="180" x2="50" y2="114"/><line x1="115" y1="180" x2="115" y2="114"/><line x1="250" y1="180" x2="250" y2="114"/><line x1="320" y1="180" x2="320" y2="114"/></g>
-              <g fill="var(--ds-color-text-disabled)"><circle cx="50" cy="20" r="5"/><circle cx="115" cy="20" r="5"/><circle cx="250" cy="20" r="5"/><circle cx="320" cy="20" r="5"/><circle cx="50" cy="182" r="5"/><circle cx="115" cy="182" r="5"/><circle cx="250" cy="182" r="5"/><circle cx="320" cy="182" r="5"/></g>
-              <g fill="var(--ds-color-primary)"><circle cx="50" cy="88" r="6"/><circle cx="115" cy="88" r="6"/><circle cx="250" cy="88" r="6"/><circle cx="320" cy="88" r="6"/><circle cx="50" cy="114" r="6"/><circle cx="115" cy="114" r="6"/><circle cx="250" cy="114" r="6"/><circle cx="320" cy="114" r="6"/></g>
+          <div class="box" id="bulk-update-preview-map">
+            <div class="box-head">
+              <h4 id="bulk-update-map-title">104251 · 9 Maple Ct</h4>
+              <div class="ds-segmented" role="group" aria-label="Map style" id="bulk-update-map-style">
+                <button id="bulk-update-map-style-map" aria-pressed="true" data-mapstyle="map">Map</button>
+                <button id="bulk-update-map-style-satellite" aria-pressed="false" data-mapstyle="sat">Satellite</button>
+              </div>
+            </div>
+            <svg class="map" id="bulk-update-map-svg" viewBox="0 0 400 220" role="img" aria-label="Street map: the gray pin is where the pickup point is today, the blue pin is where it will be after Apply">
+              <rect class="m-ground" x="0" y="0" width="400" height="220"/>
+              <rect class="m-road" x="0" y="120" width="400" height="20"/>
+              <rect class="m-road" x="250" y="0" width="18" height="220"/>
+              <rect class="m-road" x="40" y="30" width="200" height="8"/>
+              <text class="m-label" x="20" y="134">Maple Ct</text>
+              <text class="m-label" x="272" y="200" transform="rotate(-90 272 200)">Oak Hollow Ln</text>
+              <text class="m-label" x="60" y="26">service lane</text>
+              <g class="m-house"><rect x="60" y="50" width="44" height="40"/><rect x="130" y="50" width="44" height="40"/><rect x="290" y="50" width="44" height="40"/><rect x="60" y="160" width="44" height="40"/><rect x="130" y="160" width="44" height="40"/><rect x="290" y="160" width="44" height="40"/></g>
+              <line id="m-line" x1="152" y1="34" x2="152" y2="116" stroke="var(--ds-color-text-muted)" stroke-dasharray="4 3"/>
+              <circle id="m-old" cx="152" cy="34" r="6" fill="var(--ds-color-text-disabled)" stroke="var(--ds-color-surface)"/>
+              <circle id="m-new" cx="152" cy="116" r="7" fill="var(--ds-color-primary)" stroke="var(--ds-color-surface)"/>
+              <text class="m-label" id="m-dist" x="160" y="80">186 ft</text>
             </svg>
-            <p class="muted sm" style="margin-top:var(--ds-space-1)">Gray: today. Blue: after Apply. Average move 41 ft; largest 186 ft (9 Maple Ct).</p>
+            <div class="legend"><span><span class="dot" style="background:var(--ds-color-text-disabled)"></span>Pickup point today</span><span><span class="dot" style="background:var(--ds-color-primary)"></span>After Apply</span></div>
+            <p class="muted sm" style="margin-top:var(--ds-space-1)">Click a change in the list to see it here. Average distance moved 41 ft; largest 186 ft.</p>
           </div>
           <div class="box">
             <div class="ds-tabs" role="tablist">
@@ -311,12 +349,12 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
               <button class="ds-tab" role="tab" aria-selected="false" id="bulk-update-preview-tab-failed" data-tab="failed">Can't apply (12)</button>
             </div>
             <table class="tbl" data-tabpanel="changes">
-              <thead><tr><th>Account</th><th>Address</th><th class="num">Moves</th></tr></thead>
+              <thead><tr><th>Account</th><th>Address</th><th class="num">Distance moved<br><span style="text-transform:none;font-weight:var(--ds-font-weight-normal)">old pin to new pin</span></th></tr></thead>
               <tbody>
-                <tr><td>104233</td><td>412 Oak Hollow Ln</td><td class="num">38 ft</td></tr>
-                <tr><td>104234</td><td>416 Oak Hollow Ln</td><td class="num">41 ft</td></tr>
-                <tr><td>104235</td><td>420 Oak Hollow Ln</td><td class="num">44 ft</td></tr>
-                <tr><td>104251</td><td>9 Maple Ct</td><td class="num"><span class="ds-badge ds-badge--soft ds-badge--warning">186 ft</span></td></tr>
+                <tr class="pick" data-pin="104233|412 Oak Hollow Ln|38|Oak Hollow Ln"><td>104233</td><td>412 Oak Hollow Ln</td><td class="num">38 ft</td></tr>
+                <tr class="pick" data-pin="104234|416 Oak Hollow Ln|41|Oak Hollow Ln"><td>104234</td><td>416 Oak Hollow Ln</td><td class="num">41 ft</td></tr>
+                <tr class="pick" data-pin="104235|420 Oak Hollow Ln|44|Oak Hollow Ln"><td>104235</td><td>420 Oak Hollow Ln</td><td class="num">44 ft</td></tr>
+                <tr class="pick sel" data-pin="104251|9 Maple Ct|186|Maple Ct"><td>104251</td><td>9 Maple Ct</td><td class="num"><span class="ds-badge ds-badge--soft ds-badge--warning">186 ft</span></td></tr>
               </tbody>
             </table>
             <table class="tbl hidden" data-tabpanel="failed">
@@ -332,6 +370,7 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
       </div>
       <div class="ds-dialog__footer">
         <span class="hint">Nothing has changed yet. Applying queues the update; you can keep working.</span>
+        <button class="ds-btn ds-btn--md ds-btn--ghost ds-btn--neutral" id="bulk-update-download-current-values-button">Download current values</button>
         <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-preview-cancel-button" data-go="cancelled">Cancel</button>
         <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary test-moment" id="bulk-update-preview-apply-button" data-go="done">Apply 1,988 changes</button>
       </div>
@@ -340,19 +379,19 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
     <!-- 4. Applied -->
     <section data-view="done" class="hidden">
       <div class="ds-dialog__body">
-        <div class="ds-alert ds-alert--soft ds-alert--success"><div><p class="ds-alert__title">1,988 locations updated</p><p>Drivers see the new pickup points on their next route. 12 rows were not applied: download them, fix them, and upload them again.</p></div></div>
+        <div class="ds-alert ds-alert--soft ds-alert--success"><div><p class="ds-alert__title">1,988 locations updated</p><p>Drivers see the new pickup points on their next route. 12 rows were not applied. The output file has only those 12 rows, with your columns and a Reason column: fix them and upload that file. The change report lists every record with its old and new value, when it changed and who changed it.</p></div></div>
         <table class="tbl" id="bulk-update-history-table-done">
-          <thead><tr><th>File</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Date &amp; Time</th></tr></thead>
+          <thead><tr><th>File or sentence</th><th>Source</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Change report</th><th>Updated by<br><span style="text-transform:none;font-weight:var(--ds-font-weight-normal)">name and email</span></th><th>Date &amp; Time</th></tr></thead>
           <tbody>
-            <tr><td>tuesday-pins-snapped.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--info">Partially Completed</span></td><td class="num">2,000</td><td class="num">1,988</td><td class="num">12</td><td><button class="ds-btn--link" id="bulk-update-failed-rows-download">Download</button></td><td>12/17/2026 2:41 PM</td></tr>
-            <tr><td>mon-1274-yardwaste.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">1,146</td><td class="num">1,146</td><td class="num">0</td><td></td><td>12/14/2026 4:12 PM</td></tr>
+            <tr><td class="trunc">tuesday-pins-snapped.xlsx</td><td>File (update)</td><td><span class="ds-badge ds-badge--soft ds-badge--info">Partially Completed</span></td><td class="num">2,000</td><td class="num">1,988</td><td class="num">12</td><td><button class="ds-btn--link" id="bulk-update-failed-rows-download">12 rows</button></td><td><button class="ds-btn--link" id="bulk-update-change-report-download">Download</button></td><td><span title="mortega@city.example.gov">Marisol Ortega</span></td><td>12/17/2026 2:41 PM</td></tr>
+            <tr><td class="trunc" title="Set the effective date to 01/05/2027 for every bi-weekly yard waste service on route 1274">"Set the effective date to 01/05/2027 for every bi-weekly yard waste service on route 1274"</td><td>Sentence</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">1,146</td><td class="num">1,143</td><td class="num">0</td><td></td><td><button class="ds-btn--link">Download</button></td><td><span title="mortega@city.example.gov">Marisol Ortega</span></td><td>12/14/2026 4:12 PM</td></tr>
           </tbody>
         </table>
         <p class="muted sm" style="font-style:italic">This list refreshes every 15 seconds.</p>
       </div>
       <div class="ds-dialog__footer">
         <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" data-go="close">Close</button>
-        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-upload-fixed-button" data-go="import">Upload the fixed rows</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-upload-fixed-button" data-go="import">Upload the 12 fixed rows</button>
       </div>
     </section>
 
@@ -361,8 +400,8 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
       <div class="ds-dialog__body">
         <div class="ds-alert ds-alert--soft ds-alert--info"><div><p class="ds-alert__title">Nothing was changed</p><p>Your file is kept below, so you can review it again or upload a new one.</p></div></div>
         <table class="tbl">
-          <thead><tr><th>File</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Date &amp; Time</th></tr></thead>
-          <tbody><tr><td>tuesday-pins-snapped.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--neutral">Canceled</span></td><td class="num">2,000</td><td class="num">0</td><td class="num">0</td><td><button class="ds-btn--link" id="bulk-update-review-again-button" data-go="preview">Review again</button></td><td>12/17/2026 2:41 PM</td></tr></tbody>
+          <thead><tr><th>File or sentence</th><th>Source</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Change report</th><th>Updated by<br><span style="text-transform:none;font-weight:var(--ds-font-weight-normal)">name and email</span></th><th>Date &amp; Time</th></tr></thead>
+          <tbody><tr><td class="trunc">tuesday-pins-snapped.xlsx</td><td>File (update)</td><td><span class="ds-badge ds-badge--soft ds-badge--neutral">Canceled</span></td><td class="num">2,000</td><td class="num">0</td><td class="num">0</td><td><button class="ds-btn--link" id="bulk-update-review-again-button" data-go="preview">Review again</button></td><td></td><td><span title="mortega@city.example.gov">Marisol Ortega</span></td><td>12/17/2026 2:41 PM</td></tr></tbody>
         </table>
       </div>
       <div class="ds-dialog__footer">
@@ -419,6 +458,50 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
         <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-prompt-apply-button" data-go="done">Apply 1,143 changes</button>
       </div>
     </section>
+
+    <!-- 8. Describe: not clear -->
+    <section data-view="prompt-unclear" class="hidden">
+      <div class="ds-dialog__body">
+        <div class="ds-form-field">
+          <label class="ds-form-field__label" for="bulk-update-prompt-input-unclear">What should change?</label>
+          <textarea class="ds-textarea" id="bulk-update-prompt-input-unclear">Fix the bi-weekly yard waste dates</textarea>
+        </div>
+        <div class="ds-alert ds-alert--soft ds-alert--warning" id="bulk-update-prompt-question"><div>
+          <p class="ds-alert__title">We need one more detail</p>
+          <p>Which effective date should the bi-weekly yard waste services have, and on which routes?</p>
+        </div></div>
+        <div class="ds-form-field">
+          <label class="ds-form-field__label" for="bulk-update-prompt-answer">Your answer</label>
+          <textarea class="ds-textarea" id="bulk-update-prompt-answer" placeholder="For example: 01/05/2027, routes 1274 and 1276"></textarea>
+          <span class="ds-form-field__helper">Routes with bi-weekly yard waste: 1274, 1276, 1281.</span>
+        </div>
+        <p class="ai-note">Sample output from the first-draft prompt (PRD section 11, case 7). Assumed: not yet run on a model.</p>
+      </div>
+      <div class="ds-dialog__footer">
+        <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-prompt-unclear-back-button" data-go="import">Back</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-prompt-answer-button" data-go="prompt">Continue</button>
+      </div>
+    </section>
+
+    <!-- 9. Describe: not allowed -->
+    <section data-view="prompt-refused" class="hidden">
+      <div class="ds-dialog__body">
+        <div class="ds-form-field">
+          <label class="ds-form-field__label" for="bulk-update-prompt-input-refused">What should change?</label>
+          <textarea class="ds-textarea" id="bulk-update-prompt-input-refused">Delete the pilot services ending in T</textarea>
+        </div>
+        <div class="ds-alert ds-alert--soft ds-alert--danger" id="bulk-update-prompt-refusal"><div>
+          <p class="ds-alert__title">Bulk Update can't do this</p>
+          <p>Bulk Update changes records you already have. It can't delete them. To remove services, contact support.</p>
+          <p class="muted sm" style="margin-top:var(--ds-space-1)">You can change: effective date, service day, container count and size, pickup point.</p>
+        </div></div>
+        <p class="ai-note">Sample output from the first-draft prompt (PRD section 11, case 8). Assumed: not yet run on a model.</p>
+      </div>
+      <div class="ds-dialog__footer">
+        <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-prompt-refused-back-button" data-go="import">Back</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-prompt-rewrite-button" data-go="prompt">Describe a different change</button>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -431,7 +514,9 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
     done: 'Update existing records',
     cancelled: 'Update existing records',
     prompt: 'Describe the change · Update existing records',
-    'prompt-preview': 'Review before you apply · "Set the effective date to 01/05/2027 for every bi-weekly yard waste service on route 1274"'
+    'prompt-preview': 'Review before you apply · "Set the effective date to 01/05/2027 for every bi-weekly yard waste service on route 1274"',
+    'prompt-unclear': 'Describe the change · Update existing records',
+    'prompt-refused': 'Describe the change · Update existing records'
   };
   function go(step){
     const open = step !== 'page' && step !== 'close';
@@ -447,6 +532,12 @@ vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
     if (s) return go(s.dataset.step);
     if (t){ $$('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === t))); $$('[data-tabpanel]').forEach(p => p.classList.toggle('hidden', p.dataset.tabpanel !== t.dataset.tab)); return; }
     if (m){ $$('#bulk-update-mode-control button').forEach(x => x.setAttribute('aria-pressed', String(x === m))); return; }
+    const r = e.target.closest('tr.pick');
+    if (r){ $$('tr.pick').forEach(x => x.classList.toggle('sel', x === r)); const [acct, addr, ft, street] = r.dataset.pin.split('|');
+      $('#bulk-update-map-title').textContent = acct + ' · ' + addr; const y1 = 116 - Math.round(ft * 0.44);
+      $('#m-old').setAttribute('cy', y1); $('#m-line').setAttribute('y1', y1); $('#m-dist').textContent = ft + ' ft'; $('#m-dist').setAttribute('y', (y1 + 116) / 2 + 3); return; }
+    const ms = e.target.closest('[data-mapstyle]');
+    if (ms){ $$('[data-mapstyle]').forEach(x => x.setAttribute('aria-pressed', String(x === ms))); $('#bulk-update-map-svg').classList.toggle('map-sat', ms.dataset.mapstyle === 'sat'); return; }
     if (e.target.closest('#customers-more-toggle')){ $('#customers-more-menu').classList.toggle('hidden'); return; }
     if (e.target.closest('#customer-import-button')) return go('import');
     if (e.target.closest('#bulk-update-close-button')) return go('page');
