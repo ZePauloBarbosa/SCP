@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<!-- CHANGELOG
+v1 · 2026-12-17 · First mock (AI-DLC Discovery for SCP-5422, use case #1 "Make the imports update existing records safely").
+Customer Import window gets "Add new customers / Update existing records"; any file with its own column names is matched
+to SmartCity fields; or the change is described in a sentence; a preview with Apply and Cancel before anything changes;
+applied (Partially Completed, failed-rows download) and cancelled states. Built on @routeware/ui
+(routeware-design-system@e81af01; tokens unchanged since 6614ba6). Customers page and Customer Import window taken from
+vendor-portal-react (CustomersPage.tsx, CustomerImportModal.tsx). Desktop only.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulk Update in Customer Import (v1 mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ds-tokens.css">
+<style>
+  /* Every value below is a var(--ds-*) token from assets/ds-tokens.css. Class names mirror @routeware/ui props. */
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--ds-font-family-body);font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);background:var(--ds-color-surface-subtle);color:var(--ds-color-text);}
+  .hidden{display:none !important;}
+  button{font-family:inherit;}
+
+  /* ── Mock-only toolbar (not product) ── */
+  .mock-bar{background:var(--ds-color-warning-subtle);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-warning);padding:var(--ds-space-2) var(--ds-space-4);display:flex;align-items:center;gap:var(--ds-space-3);flex-wrap:wrap;font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
+  .mock-bar strong{font-weight:var(--ds-font-weight-semibold);}
+  .mock-bar label{display:inline-flex;align-items:center;gap:var(--ds-space-1);cursor:pointer;}
+  .ds-segmented{display:inline-flex;background:var(--ds-color-surface-muted);border-radius:var(--ds-radius-md);padding:var(--ds-space-half);gap:var(--ds-space-half);flex-wrap:wrap;}
+  .ds-segmented button{border:0;background:transparent;font-size:var(--ds-font-size-sm);font-weight:var(--ds-font-weight-medium);color:var(--ds-color-text);min-height:var(--ds-control-height-sm);padding:0 var(--ds-space-2);border-radius:var(--ds-radius-sm);cursor:pointer;}
+  .ds-segmented button[aria-pressed="true"]{background:var(--ds-color-surface);box-shadow:var(--ds-shadow-sm);}
+  /* SegmentedControl, product use (primary fill on the selected item, from SegmentedControl.styles.ts) */
+  .ds-segmented--product{background:var(--ds-color-surface);border:var(--ds-border-width-thin) solid var(--ds-color-border-strong);}
+  .ds-segmented--product button{font-size:var(--ds-font-size-md);padding:0 var(--ds-space-3);min-height:calc(var(--ds-control-height-md) - var(--ds-space-1));}
+  .ds-segmented--product button[aria-pressed="true"]{background:var(--ds-color-primary);color:var(--ds-color-primary-contrast);box-shadow:none;}
+
+  /* ── App shell: legacy kit (no DS component), nearest tokens ── */
+  .topnav{background:var(--ds-color-surface-inverse);height:calc(var(--ds-space-12) + var(--ds-space-2));display:flex;align-items:center;padding:0 var(--ds-space-4);}
+  .logo{color:var(--ds-color-text-inverse);font-size:var(--ds-font-size-xl);font-weight:var(--ds-font-weight-semibold);margin-right:var(--ds-space-12);}
+  .navlink{height:100%;display:flex;align-items:center;padding:0 var(--ds-space-3);color:var(--ds-color-text-inverse);opacity:.8;font-size:var(--ds-font-size-md);font-weight:var(--ds-font-weight-medium);border-bottom:var(--ds-space-1) solid transparent;letter-spacing:.5px;}
+  .navlink.active{opacity:1;border-bottom-color:var(--ds-color-accent);}
+
+  /* ── PageHeader + PageContent ── */
+  .page{max-width:var(--ds-content-width-default);margin:0 auto;padding:0 var(--ds-space-4);}
+  .ds-page-header{display:flex;justify-content:space-between;align-items:center;padding:var(--ds-space-6) 0 var(--ds-space-4);}
+  .ds-heading--1{font-size:var(--ds-font-size-3xl);line-height:var(--ds-line-height-3xl);font-weight:var(--ds-font-weight-light);}
+  .actions{display:flex;gap:var(--ds-space-2);align-items:center;position:relative;}
+  .panel{background:var(--ds-color-surface);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-sm);}
+  .filters{display:flex;gap:var(--ds-space-4);padding:var(--ds-space-4);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .fake-input{min-height:var(--ds-control-height-md);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border-strong);min-width:calc(var(--ds-space-18) * 3);display:flex;align-items:center;color:var(--ds-color-text-muted);}
+
+  /* Button */
+  .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--ds-space-1);border:var(--ds-border-width-thin) solid transparent;border-radius:var(--ds-radius-md);font-family:var(--ds-font-family-body);font-weight:var(--ds-font-weight-medium);cursor:pointer;white-space:nowrap;transition:background-color var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);}
+  .ds-btn:focus-visible{outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:var(--ds-space-half);}
+  .ds-btn--md{min-height:var(--ds-control-height-md);padding:0 var(--ds-space-3);font-size:var(--ds-font-size-md);line-height:var(--ds-line-height-md);}
+  .ds-btn--solid.ds-btn--primary{background:var(--ds-color-primary);border-color:var(--ds-color-primary);color:var(--ds-color-primary-contrast);}
+  .ds-btn--solid.ds-btn--primary:hover{background:var(--ds-color-primary-hover);border-color:var(--ds-color-primary-hover);}
+  .ds-btn--outline.ds-btn--neutral{background:var(--ds-color-surface);border-color:var(--ds-color-border-strong);color:var(--ds-color-text);}
+  .ds-btn--outline.ds-btn--neutral:hover{background:var(--ds-color-neutral-subtle);}
+  .ds-btn--ghost.ds-btn--neutral{background:transparent;color:var(--ds-color-text);}
+  .ds-btn--link{background:transparent;border:0;color:var(--ds-color-text-link);padding:0;min-height:0;text-decoration:underline;font-weight:var(--ds-font-weight-medium);}
+
+  /* More menu (legacy MoreButton, tokens) */
+  .more-menu{position:absolute;right:calc(var(--ds-space-12) * 2.4);top:calc(100% + var(--ds-space-1));background:var(--ds-color-surface);border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-md);min-width:calc(var(--ds-space-12) * 4.5);z-index:var(--ds-z-index-dropdown);padding:var(--ds-space-1) 0;}
+  .more-menu button{display:block;width:100%;text-align:left;background:none;border:0;font-size:var(--ds-font-size-md);padding:var(--ds-space-2) var(--ds-space-3);color:var(--ds-color-text);cursor:pointer;}
+  .more-menu button:hover{background:var(--ds-color-interactive-hover);}
+
+  /* Badge size md, soft */
+  .ds-badge{display:inline-flex;align-items:center;gap:var(--ds-space-1);border:var(--ds-border-width-thin) solid transparent;border-radius:var(--ds-radius-pill);font-weight:var(--ds-font-weight-medium);white-space:nowrap;font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-md);padding:var(--ds-space-half) var(--ds-space-2);}
+  .ds-badge--soft.ds-badge--success{background:var(--ds-color-success-subtle);color:var(--ds-color-success-strong);}
+  .ds-badge--soft.ds-badge--warning{background:var(--ds-color-warning-subtle);color:var(--ds-color-text);}
+  .ds-badge--soft.ds-badge--danger{background:var(--ds-color-danger-subtle);color:var(--ds-color-danger-strong);}
+  .ds-badge--soft.ds-badge--info{background:var(--ds-color-info-subtle);color:var(--ds-color-info);}
+  .ds-badge--soft.ds-badge--neutral{background:var(--ds-color-neutral-subtle);color:var(--ds-color-text);}
+
+  /* Alert variant soft */
+  .ds-alert{display:flex;align-items:flex-start;gap:var(--ds-space-2);border:var(--ds-border-width-thin) solid;border-left-width:var(--ds-space-half);border-radius:var(--ds-radius-md);padding:var(--ds-space-2) var(--ds-space-3);}
+  .ds-alert--soft.ds-alert--info{border-color:var(--ds-color-info);background:var(--ds-color-info-subtle);}
+  .ds-alert--soft.ds-alert--success{border-color:var(--ds-color-success);background:var(--ds-color-success-subtle);}
+  .ds-alert__title{font-weight:var(--ds-font-weight-semibold);}
+
+  /* Dialog size lg (Dialog.styles.ts) */
+  .ds-backdrop{position:fixed;inset:0;background:var(--ds-color-surface-overlay);display:flex;align-items:center;justify-content:center;padding:var(--ds-space-4);z-index:var(--ds-z-index-modal);}
+  .ds-dialog{background:var(--ds-color-surface);border-radius:var(--ds-radius-md);box-shadow:var(--ds-shadow-lg);display:flex;flex-direction:column;max-height:calc(100vh - var(--ds-space-8));width:var(--ds-content-width-default);max-width:100%;}
+  .ds-dialog__header{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--ds-space-2);padding:var(--ds-space-4) var(--ds-space-4) var(--ds-space-3);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);}
+  .ds-dialog__title{font-size:var(--ds-font-size-xl);line-height:var(--ds-line-height-xl);font-weight:var(--ds-font-weight-medium);}
+  .ds-dialog__description{color:var(--ds-color-text-muted);margin-top:var(--ds-space-half);}
+  .ds-dialog__close{border:0;background:transparent;cursor:pointer;color:var(--ds-color-text-muted);font-size:var(--ds-font-size-2xl);line-height:1;min-width:var(--ds-control-height-md);min-height:var(--ds-control-height-md);}
+  .ds-dialog__body{padding:var(--ds-space-4);overflow-y:auto;display:flex;flex-direction:column;gap:var(--ds-space-3);}
+  .ds-dialog__footer{display:flex;justify-content:flex-end;align-items:center;gap:var(--ds-space-2);padding:var(--ds-space-3) var(--ds-space-4);border-top:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);}
+  .ds-dialog__footer .hint{margin-right:auto;color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);font-style:italic;}
+
+  /* FileInput dropzone (FileInput.styles.ts: drag and drop works, text from props) */
+  .ds-file-drop{border:var(--ds-border-width-thin) dashed var(--ds-color-border-strong);border-radius:var(--ds-radius-md);background:var(--ds-color-surface-subtle);padding:var(--ds-space-6);text-align:center;cursor:pointer;}
+  .ds-file-drop:hover,.ds-file-drop.dragging{border-color:var(--ds-color-primary);background:var(--ds-color-primary-subtle);}
+  .ds-file-drop__help{color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);margin-top:var(--ds-space-1);}
+
+  /* FormField + Textarea + NativeSelect (outline) */
+  .ds-form-field{display:flex;flex-direction:column;gap:var(--ds-space-1);}
+  .ds-form-field__label{font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);font-weight:var(--ds-font-weight-medium);}
+  .ds-form-field__helper{font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);color:var(--ds-color-text-muted);}
+  .ds-textarea{width:100%;min-height:calc(var(--ds-control-height-md) * 2);border:var(--ds-border-width-thin) solid var(--ds-color-border-strong);border-radius:var(--ds-radius-md);padding:var(--ds-space-2) var(--ds-space-3);font:inherit;color:var(--ds-color-text);resize:vertical;}
+  .ds-textarea:focus,.ds-native-select:focus{outline:var(--ds-border-width-thick) solid var(--ds-color-focus);outline-offset:var(--ds-space-half);border-color:var(--ds-color-primary);}
+  .ds-native-select{min-height:var(--ds-control-height-sm);border:var(--ds-border-width-thin) solid var(--ds-color-border-strong);border-radius:var(--ds-radius-md);padding:0 var(--ds-space-2);font:inherit;font-size:var(--ds-font-size-sm);background:var(--ds-color-surface);color:var(--ds-color-text);min-width:calc(var(--ds-space-12) * 3.5);}
+
+  /* Tabs underline (Tabs.styles.ts) */
+  .ds-tabs{display:flex;gap:var(--ds-space-4);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .ds-tab{background:transparent;border:0;border-bottom:var(--ds-border-width-thick) solid transparent;margin-bottom:calc(var(--ds-border-width-thin) * -1);padding:var(--ds-space-2) 0;color:var(--ds-color-text-muted);font-weight:var(--ds-font-weight-medium);cursor:pointer;font-size:var(--ds-font-size-md);}
+  .ds-tab[aria-selected="true"]{color:var(--ds-color-text);border-bottom-color:var(--ds-color-primary);}
+
+  /* Tables: DataTable not built yet, legacy look on tokens */
+  .tbl{width:100%;border-collapse:collapse;}
+  .tbl th{font-size:var(--ds-font-size-xs);line-height:var(--ds-line-height-xs);font-weight:var(--ds-font-weight-semibold);letter-spacing:.5px;text-transform:uppercase;text-align:left;padding:var(--ds-space-2) var(--ds-space-3);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border);color:var(--ds-color-text);}
+  .tbl td{font-weight:var(--ds-font-weight-light);padding:var(--ds-space-2) var(--ds-space-3);border-bottom:var(--ds-border-width-thin) solid var(--ds-color-border-subtle);vertical-align:middle;}
+  .tbl tbody tr:nth-child(even) td{background:var(--ds-color-surface-subtle);}
+  .tbl code,.notes code{font-family:var(--ds-font-family-mono);font-size:var(--ds-font-size-xs);background:var(--ds-color-surface-muted);border-radius:var(--ds-radius-sm);padding:0 var(--ds-space-half);}
+  .num{text-align:right;}
+
+  /* Preview layout */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--ds-space-3);}
+  .stat{border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);padding:var(--ds-space-2) var(--ds-space-3);}
+  .stat b{display:block;font-size:var(--ds-font-size-2xl);line-height:var(--ds-line-height-2xl);font-weight:var(--ds-font-weight-semibold);}
+  .stat span{color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-space-3);}
+  .box{border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);padding:var(--ds-space-3);}
+  .box h4{font-size:var(--ds-font-size-md);font-weight:var(--ds-font-weight-medium);margin-bottom:var(--ds-space-2);}
+  .muted{color:var(--ds-color-text-muted);}
+  .sm{font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
+  .ai-note{font-size:var(--ds-font-size-xs);line-height:var(--ds-line-height-xs);color:var(--ds-color-text-muted);font-style:italic;margin-top:var(--ds-space-2);}
+  .or{display:flex;align-items:center;gap:var(--ds-space-2);color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);}
+  .or::before,.or::after{content:"";flex:1;border-top:var(--ds-border-width-thin) solid var(--ds-color-border);}
+  .map{width:100%;height:auto;display:block;border-radius:var(--ds-radius-sm);}
+  .dt{display:grid;grid-template-columns:auto 1fr;gap:var(--ds-space-1) var(--ds-space-4);}
+  .dt dt{color:var(--ds-color-text-muted);font-size:var(--ds-font-size-sm);}
+
+  /* Test moment highlight (mock only) */
+  body.tm .test-moment{outline:var(--ds-border-width-thick) dashed var(--ds-color-warning);outline-offset:var(--ds-space-1);border-radius:var(--ds-radius-md);}
+  .tm-note{display:none;background:var(--ds-color-warning-subtle);border:var(--ds-border-width-thin) solid var(--ds-color-warning);border-radius:var(--ds-radius-md);padding:var(--ds-space-2) var(--ds-space-3);font-size:var(--ds-font-size-sm);}
+  body.tm .tm-note{display:block;}
+
+  /* Mock notes (not product) */
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-space-4);margin:var(--ds-space-8) 0 var(--ds-space-12);}
+  .note-card{background:var(--ds-color-surface);border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-md);padding:var(--ds-space-4);font-size:var(--ds-font-size-sm);line-height:var(--ds-line-height-sm);}
+  .note-card.wide{grid-column:1 / -1;}
+  .note-card h3{font-size:var(--ds-font-size-md);font-weight:var(--ds-font-weight-medium);margin-bottom:var(--ds-space-2);}
+  .note-card ol,.note-card ul{padding-left:var(--ds-space-4);}
+  .note-card li{margin-bottom:var(--ds-space-1);}
+</style>
+</head>
+<body>
+
+<div class="mock-bar" id="mock-bar">
+  <strong>Mock controls (not product):</strong>
+  <div class="ds-segmented" role="group" aria-label="Jump to step" id="mock-steps">
+    <button data-step="page" aria-pressed="true">0 Customers</button>
+    <button data-step="import">1 Customer Import</button>
+    <button data-step="map">2 Read your file</button>
+    <button data-step="preview">3 Preview</button>
+    <button data-step="done">4 Applied</button>
+    <button data-step="cancelled">5 Cancelled</button>
+    <button data-step="prompt">6 Describe</button>
+    <button data-step="prompt-preview">7 Preview (sentence)</button>
+  </div>
+  <label><input type="checkbox" id="mock-test-moment-toggle"> Show test moment</label>
+</div>
+
+<div class="topnav">
+  <div class="logo">⬡ Routeware</div>
+  <div class="navlink">DISPATCH</div>
+  <div class="navlink">ROUTES</div>
+  <div class="navlink active">CUSTOMERS</div>
+  <div class="navlink">FLEET</div>
+  <div class="navlink">INSIGHTS</div>
+</div>
+
+<div class="page">
+  <div class="ds-page-header">
+    <h1 class="ds-heading--1">Customers</h1>
+    <div class="actions">
+      <span id="customers-more-button"><button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="customers-more-toggle">More ▾</button></span>
+      <div class="more-menu hidden" id="customers-more-menu">
+        <button id="customer-import-button">Customer Import</button>
+        <button id="customer-account-status-upload-button">Account Status Upload</button>
+        <button>ESRI Import</button>
+        <button id="customer-proximity-search-button">Customer Proximity Search</button>
+      </div>
+      <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="create-customer-button">Create customer</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="filters"><div class="fake-input">Search by name or address</div><div class="fake-input" style="min-width:calc(var(--ds-space-18) * 2)">All statuses ▾</div></div>
+    <table class="tbl">
+      <thead><tr><th style="width:30%">Customer name</th><th>Address</th><th class="num" style="width:10%">Options</th></tr></thead>
+      <tbody>
+        <tr><td>Residential - 412 Oak Hollow Ln</td><td>412 Oak Hollow Ln</td><td></td></tr>
+        <tr><td>Residential - 416 Oak Hollow Ln</td><td>416 Oak Hollow Ln</td><td></td></tr>
+        <tr><td>Residential - 9 Maple Ct</td><td>9 Maple Ct</td><td></td></tr>
+        <tr><td>Residential - 1180 Ridgeview Dr</td><td>1180 Ridgeview Dr</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="notes">
+    <div class="note-card">
+      <h3>What this mock tests</h3>
+      <p>The riskiest assumption from Discovery: a city data owner presses <b>Apply</b> on thousands of changes after reading the preview, without asking support first. Tick "Show test moment" and go to step 3.</p>
+    </div>
+    <div class="note-card">
+      <h3>Decisions so far (product owner, 2026-12-17)</h3>
+      <ul>
+        <li>Built into the existing Customer Import window, not a new screen.</li>
+        <li>Any file with its own column names (F13) and a typed sentence (F15) are P0, both Needs evidence.</li>
+        <li>Apply sends the batch to the existing queue; staff keep working. That counts as real time.</li>
+        <li>Preview with Cancel is enough for launch; undo is P1.</li>
+        <li>Launch fields: pickup latitude and longitude; service container count, container size, effective date, day.</li>
+      </ul>
+    </div>
+    <div class="note-card wide">
+      <h3>Element ids (dev AC and Pendo contract)</h3>
+      <p><code>customer-import-button</code> <code>bulk-update-dialog</code> <code>bulk-update-close-button</code> <code>bulk-update-mode-control</code> <code>bulk-update-mode-add</code> <code>bulk-update-mode-update</code> <code>bulk-update-drop-area</code> <code>bulk-update-browse-button</code> <code>bulk-update-describe-button</code> <code>bulk-update-history-table</code> <code>bulk-update-download-sample-button</code> <code>bulk-update-upload-file-button</code> <code>bulk-update-column-map-table</code> <code>bulk-update-column-select-1</code> to <code>-4</code> <code>bulk-update-map-back-button</code> <code>bulk-update-check-rows-button</code> <code>bulk-update-preview-tab-changes</code> <code>bulk-update-preview-tab-failed</code> <code>bulk-update-preview-cancel-button</code> <code>bulk-update-preview-apply-button</code> <code>bulk-update-failed-rows-download</code> <code>bulk-update-upload-fixed-button</code> <code>bulk-update-review-again-button</code> <code>bulk-update-prompt-input</code> <code>bulk-update-prompt-understood</code> <code>bulk-update-prompt-back-button</code> <code>bulk-update-prompt-review-button</code> <code>bulk-update-prompt-cancel-button</code> <code>bulk-update-prompt-apply-button</code></p>
+    </div>
+    <div class="note-card wide">
+      <h3>Design system</h3>
+      <p>@routeware/ui at <code>e81af01</code> through <code>assets/ds-tokens.css</code>. DS components: Dialog lg, SegmentedControl, FileInput, Button, Badge, Alert, Textarea, NativeSelect, Tabs. Legacy look on tokens (not in the DS yet): app shell, More menu, the upload history and preview tables (DataTable), the map. Customers page and Customer Import window follow vendor-portal-react; no fresh QA screenshot was taken for this version.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Import window -->
+<div class="ds-backdrop hidden" id="bulk-update-backdrop">
+  <div class="ds-dialog" role="dialog" aria-labelledby="bulk-update-title" id="bulk-update-dialog">
+    <div class="ds-dialog__header">
+      <div><h2 class="ds-dialog__title" id="bulk-update-title">Customer Import</h2><p class="ds-dialog__description" id="bulk-update-desc">Add new customers, or update customers, locations and services you already have.</p></div>
+      <button class="ds-dialog__close" id="bulk-update-close-button" aria-label="Close">×</button>
+    </div>
+
+    <!-- 1. Import, update mode -->
+    <section data-view="import">
+      <div class="ds-dialog__body">
+        <div class="ds-segmented ds-segmented--product" role="group" aria-label="What do you want to do?" id="bulk-update-mode-control">
+          <button id="bulk-update-mode-add" aria-pressed="false">Add new customers</button>
+          <button id="bulk-update-mode-update" aria-pressed="true">Update existing records</button>
+        </div>
+        <div class="ds-file-drop" id="bulk-update-drop-area" data-go="map">
+          <div><button class="ds-btn--link" id="bulk-update-browse-button" data-go="map">Browse</button> or drop your file here.</div>
+          <div class="ds-file-drop__help">Any Excel or CSV file, with your own column names. Rows are matched to records by account number.</div>
+        </div>
+        <div class="or">or</div>
+        <div><button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-describe-button" data-go="prompt">Describe the change in a sentence</button></div>
+        <table class="tbl" id="bulk-update-history-table">
+          <thead><tr><th>File</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Date &amp; Time</th></tr></thead>
+          <tbody>
+            <tr><td>mon-1274-yardwaste.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">1,146</td><td class="num">1,146</td><td class="num">0</td><td></td><td>12/14/2026 4:12 PM</td></tr>
+            <tr><td>new-accounts-dec.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">84</td><td class="num">84</td><td class="num">0</td><td></td><td>12/02/2026 9:30 AM</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ds-dialog__footer">
+        <span class="hint">*Queued files will be processed in the next available processing window</span>
+        <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-download-sample-button">Download a sample file</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-upload-file-button" data-go="map">Upload File</button>
+      </div>
+    </section>
+
+    <!-- 2. How we read your file -->
+    <section data-view="map" class="hidden">
+      <div class="ds-dialog__body">
+        <div class="ds-alert ds-alert--soft ds-alert--info"><div><p class="ds-alert__title">We matched 3 of your 4 columns</p><p>Check them. Then we check every row against your records before anything changes.</p></div></div>
+        <table class="tbl" id="bulk-update-column-map-table">
+          <thead><tr><th>Your column</th><th>First values</th><th>SmartCity field</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><code>LOC_ACCT</code></td><td>104233, 104234, 104235</td><td><select class="ds-native-select" id="bulk-update-column-select-1"><option>Location account number</option><option>Customer account number</option><option>Service account number</option><option>Not used</option></select></td><td><span class="ds-badge ds-badge--soft ds-badge--success">Matched</span></td></tr>
+            <tr><td><code>POINT_Y</code></td><td>33.75521, 33.75547, 33.75590</td><td><select class="ds-native-select" id="bulk-update-column-select-2"><option>Pickup latitude</option><option>Not used</option></select></td><td><span class="ds-badge ds-badge--soft ds-badge--success">Matched</span></td></tr>
+            <tr><td><code>POINT_X</code></td><td>-84.39012, -84.39031, -84.39066</td><td><select class="ds-native-select" id="bulk-update-column-select-3"><option>Pickup longitude</option><option>Not used</option></select></td><td><span class="ds-badge ds-badge--soft ds-badge--success">Matched</span></td></tr>
+            <tr><td><code>NOTES</code></td><td>snapped 12/12, curb</td><td><select class="ds-native-select" id="bulk-update-column-select-4"><option>Not used</option><option>Location notes</option></select></td><td><span class="ds-badge ds-badge--soft ds-badge--neutral">Not used</span></td></tr>
+          </tbody>
+        </table>
+        <p class="muted sm">Only pickup latitude and longitude will change. Rows are matched to locations by account number.</p>
+      </div>
+      <div class="ds-dialog__footer">
+        <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-map-back-button" data-go="import">Back</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-check-rows-button" data-go="preview">Check 2,000 rows</button>
+      </div>
+    </section>
+
+    <!-- 3. Preview (test moment) -->
+    <section data-view="preview" class="hidden">
+      <div class="ds-dialog__body">
+        <div class="tm-note">Test moment: would she press Apply on 1,988 changes after reading this, without calling support first?</div>
+        <div class="stats test-moment">
+          <div class="stat"><b>1,988</b><span>locations will change</span></div>
+          <div class="stat"><b>12</b><span>rows can't be applied</span></div>
+          <div class="stat"><b>0</b><span>other fields touched</span></div>
+        </div>
+        <div class="split">
+          <div class="box">
+            <h4>Where the pins move</h4>
+            <svg class="map" viewBox="0 0 400 200" role="img" aria-label="Map: gray pins today on lanes behind the houses, blue pins after Apply on the street curb">
+              <rect x="0" y="0" width="400" height="200" fill="var(--ds-color-surface-subtle)"/>
+              <rect x="0" y="92" width="400" height="18" fill="var(--ds-color-border)"/>
+              <rect x="190" y="0" width="16" height="200" fill="var(--ds-color-border)"/>
+              <g fill="var(--ds-color-neutral-subtle)" stroke="var(--ds-color-border-strong)"><rect x="30" y="40" width="40" height="34"/><rect x="95" y="40" width="40" height="34"/><rect x="230" y="40" width="40" height="34"/><rect x="300" y="40" width="40" height="34"/><rect x="30" y="128" width="40" height="34"/><rect x="95" y="128" width="40" height="34"/><rect x="230" y="128" width="40" height="34"/><rect x="300" y="128" width="40" height="34"/></g>
+              <g stroke="var(--ds-color-text-muted)" stroke-dasharray="3 3"><line x1="50" y1="22" x2="50" y2="88"/><line x1="115" y1="22" x2="115" y2="88"/><line x1="250" y1="22" x2="250" y2="88"/><line x1="320" y1="22" x2="320" y2="88"/><line x1="50" y1="180" x2="50" y2="114"/><line x1="115" y1="180" x2="115" y2="114"/><line x1="250" y1="180" x2="250" y2="114"/><line x1="320" y1="180" x2="320" y2="114"/></g>
+              <g fill="var(--ds-color-text-disabled)"><circle cx="50" cy="20" r="5"/><circle cx="115" cy="20" r="5"/><circle cx="250" cy="20" r="5"/><circle cx="320" cy="20" r="5"/><circle cx="50" cy="182" r="5"/><circle cx="115" cy="182" r="5"/><circle cx="250" cy="182" r="5"/><circle cx="320" cy="182" r="5"/></g>
+              <g fill="var(--ds-color-primary)"><circle cx="50" cy="88" r="6"/><circle cx="115" cy="88" r="6"/><circle cx="250" cy="88" r="6"/><circle cx="320" cy="88" r="6"/><circle cx="50" cy="114" r="6"/><circle cx="115" cy="114" r="6"/><circle cx="250" cy="114" r="6"/><circle cx="320" cy="114" r="6"/></g>
+            </svg>
+            <p class="muted sm" style="margin-top:var(--ds-space-1)">Gray: today. Blue: after Apply. Average move 41 ft; largest 186 ft (9 Maple Ct).</p>
+          </div>
+          <div class="box">
+            <div class="ds-tabs" role="tablist">
+              <button class="ds-tab" role="tab" aria-selected="true" id="bulk-update-preview-tab-changes" data-tab="changes">Changes (1,988)</button>
+              <button class="ds-tab" role="tab" aria-selected="false" id="bulk-update-preview-tab-failed" data-tab="failed">Can't apply (12)</button>
+            </div>
+            <table class="tbl" data-tabpanel="changes">
+              <thead><tr><th>Account</th><th>Address</th><th class="num">Moves</th></tr></thead>
+              <tbody>
+                <tr><td>104233</td><td>412 Oak Hollow Ln</td><td class="num">38 ft</td></tr>
+                <tr><td>104234</td><td>416 Oak Hollow Ln</td><td class="num">41 ft</td></tr>
+                <tr><td>104235</td><td>420 Oak Hollow Ln</td><td class="num">44 ft</td></tr>
+                <tr><td>104251</td><td>9 Maple Ct</td><td class="num"><span class="ds-badge ds-badge--soft ds-badge--warning">186 ft</span></td></tr>
+              </tbody>
+            </table>
+            <table class="tbl hidden" data-tabpanel="failed">
+              <thead><tr><th>Row</th><th>LOC_ACCT</th><th>Why</th></tr></thead>
+              <tbody>
+                <tr><td>214</td><td>10423</td><td><span class="ds-badge ds-badge--soft ds-badge--danger">Account number not found</span></td></tr>
+                <tr><td>877</td><td>1O4561</td><td><span class="ds-badge ds-badge--soft ds-badge--danger">Account number not found</span></td></tr>
+                <tr><td>1,402</td><td>104990</td><td><span class="ds-badge ds-badge--soft ds-badge--danger">Latitude is empty</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="ds-dialog__footer">
+        <span class="hint">Nothing has changed yet. Applying queues the update; you can keep working.</span>
+        <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-preview-cancel-button" data-go="cancelled">Cancel</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary test-moment" id="bulk-update-preview-apply-button" data-go="done">Apply 1,988 changes</button>
+      </div>
+    </section>
+
+    <!-- 4. Applied -->
+    <section data-view="done" class="hidden">
+      <div class="ds-dialog__body">
+        <div class="ds-alert ds-alert--soft ds-alert--success"><div><p class="ds-alert__title">1,988 locations updated</p><p>Drivers see the new pickup points on their next route. 12 rows were not applied: download them, fix them, and upload them again.</p></div></div>
+        <table class="tbl" id="bulk-update-history-table-done">
+          <thead><tr><th>File</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Date &amp; Time</th></tr></thead>
+          <tbody>
+            <tr><td>tuesday-pins-snapped.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--info">Partially Completed</span></td><td class="num">2,000</td><td class="num">1,988</td><td class="num">12</td><td><button class="ds-btn--link" id="bulk-update-failed-rows-download">Download</button></td><td>12/17/2026 2:41 PM</td></tr>
+            <tr><td>mon-1274-yardwaste.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--success">Completed</span></td><td class="num">1,146</td><td class="num">1,146</td><td class="num">0</td><td></td><td>12/14/2026 4:12 PM</td></tr>
+          </tbody>
+        </table>
+        <p class="muted sm" style="font-style:italic">This list refreshes every 15 seconds.</p>
+      </div>
+      <div class="ds-dialog__footer">
+        <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" data-go="close">Close</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-upload-fixed-button" data-go="import">Upload the fixed rows</button>
+      </div>
+    </section>
+
+    <!-- 5. Cancelled -->
+    <section data-view="cancelled" class="hidden">
+      <div class="ds-dialog__body">
+        <div class="ds-alert ds-alert--soft ds-alert--info"><div><p class="ds-alert__title">Nothing was changed</p><p>Your file is kept below, so you can review it again or upload a new one.</p></div></div>
+        <table class="tbl">
+          <thead><tr><th>File</th><th>File Status</th><th class="num">Total records</th><th class="num">Updated</th><th class="num">Failed</th><th>Output File</th><th>Date &amp; Time</th></tr></thead>
+          <tbody><tr><td>tuesday-pins-snapped.xlsx</td><td><span class="ds-badge ds-badge--soft ds-badge--neutral">Canceled</span></td><td class="num">2,000</td><td class="num">0</td><td class="num">0</td><td><button class="ds-btn--link" id="bulk-update-review-again-button" data-go="preview">Review again</button></td><td>12/17/2026 2:41 PM</td></tr></tbody>
+        </table>
+      </div>
+      <div class="ds-dialog__footer">
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" data-go="import">Back to Customer Import</button>
+      </div>
+    </section>
+
+    <!-- 6. Describe the change -->
+    <section data-view="prompt" class="hidden">
+      <div class="ds-dialog__body">
+        <div class="ds-form-field">
+          <label class="ds-form-field__label" for="bulk-update-prompt-input">What should change?</label>
+          <textarea class="ds-textarea" id="bulk-update-prompt-input">Set the effective date to 01/05/2027 for every bi-weekly yard waste service on route 1274</textarea>
+          <span class="ds-form-field__helper">You can change: effective date, service day, container count and size, pickup point.</span>
+        </div>
+        <div class="box" id="bulk-update-prompt-understood">
+          <h4>Here's what we understood</h4>
+          <dl class="dt">
+            <dt>Records</dt><dd>Services</dd>
+            <dt>Which ones</dt><dd>Route is <b>1274</b> · Waste type is <b>Yard waste</b> · Frequency is <b>Every other week</b></dd>
+            <dt>Change</dt><dd>Effective date to <b>01/05/2027</b></dd>
+            <dt>Matches</dt><dd>1,146 services · 3 end before 01/05/2027 and will be skipped</dd>
+          </dl>
+          <p class="ai-note">Sample output from the first-draft prompt (PRD section 11, case 1). Assumed: not yet run on a model.</p>
+        </div>
+      </div>
+      <div class="ds-dialog__footer">
+        <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-prompt-back-button" data-go="import">Back</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-prompt-review-button" data-go="prompt-preview">Review 1,146 changes</button>
+      </div>
+    </section>
+
+    <!-- 7. Preview from a sentence -->
+    <section data-view="prompt-preview" class="hidden">
+      <div class="ds-dialog__body">
+        <div class="stats">
+          <div class="stat"><b>1,143</b><span>services will change</span></div>
+          <div class="stat"><b>3</b><span>services skipped</span></div>
+          <div class="stat"><b>1</b><span>field: effective date</span></div>
+        </div>
+        <table class="tbl">
+          <thead><tr><th>Service account</th><th>Address</th><th>Effective date today</th><th>After Apply</th></tr></thead>
+          <tbody>
+            <tr><td>YW-220418</td><td>1180 Ridgeview Dr</td><td>12/29/2026</td><td>01/05/2027</td></tr>
+            <tr><td>YW-220431</td><td>1184 Ridgeview Dr</td><td>12/29/2026</td><td>01/05/2027</td></tr>
+            <tr><td>YW-220502</td><td>77 Pine Hollow Rd</td><td>12/22/2026</td><td>01/05/2027</td></tr>
+            <tr><td>YW-219877</td><td>5 Cedar Bend</td><td>12/29/2026</td><td><span class="ds-badge ds-badge--soft ds-badge--warning">Skipped: service ends 12/31/2026</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ds-dialog__footer">
+        <span class="hint">Nothing has changed yet. Applying queues the update; you can keep working.</span>
+        <button class="ds-btn ds-btn--md ds-btn--outline ds-btn--neutral" id="bulk-update-prompt-cancel-button" data-go="cancelled">Cancel</button>
+        <button class="ds-btn ds-btn--md ds-btn--solid ds-btn--primary" id="bulk-update-prompt-apply-button" data-go="done">Apply 1,143 changes</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const DESC = {
+    import: 'Add new customers, or update customers, locations and services you already have.',
+    map: "Here's how we read tuesday-pins-snapped.xlsx · 2,000 rows · Update existing records",
+    preview: 'Review before you apply · tuesday-pins-snapped.xlsx',
+    done: 'Update existing records',
+    cancelled: 'Update existing records',
+    prompt: 'Describe the change · Update existing records',
+    'prompt-preview': 'Review before you apply · "Set the effective date to 01/05/2027 for every bi-weekly yard waste service on route 1274"'
+  };
+  function go(step){
+    const open = step !== 'page' && step !== 'close';
+    $('#bulk-update-backdrop').classList.toggle('hidden', !open);
+    if (open){ $$('[data-view]').forEach(s => s.classList.toggle('hidden', s.dataset.view !== step)); $('#bulk-update-desc').textContent = DESC[step]; }
+    $$('#mock-steps button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.step === (open ? step : 'page'))));
+    $('#customers-more-menu').classList.add('hidden');
+    try { history.replaceState(null, '', '#' + (open ? step : 'page')); } catch(e){}
+  }
+  document.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]'), s = e.target.closest('[data-step]'), t = e.target.closest('[data-tab]'), m = e.target.closest('#bulk-update-mode-control button');
+    if (g){ e.stopPropagation(); return go(g.dataset.go); }
+    if (s) return go(s.dataset.step);
+    if (t){ $$('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === t))); $$('[data-tabpanel]').forEach(p => p.classList.toggle('hidden', p.dataset.tabpanel !== t.dataset.tab)); return; }
+    if (m){ $$('#bulk-update-mode-control button').forEach(x => x.setAttribute('aria-pressed', String(x === m))); return; }
+    if (e.target.closest('#customers-more-toggle')){ $('#customers-more-menu').classList.toggle('hidden'); return; }
+    if (e.target.closest('#customer-import-button')) return go('import');
+    if (e.target.closest('#bulk-update-close-button')) return go('page');
+    if (e.target === $('#bulk-update-backdrop')) return go('page');
+    if (!e.target.closest('#customers-more-menu')) $('#customers-more-menu').classList.add('hidden');
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') go('page'); });
+  $('#mock-test-moment-toggle').addEventListener('change', e => document.body.classList.toggle('tm', e.target.checked));
+  const drop = $('#bulk-update-drop-area');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragging'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('dragging'); go('map'); });
+  go((location.hash || '#page').slice(1) in DESC ? location.hash.slice(1) : 'page');
+</script>
+</body>
+</html>
