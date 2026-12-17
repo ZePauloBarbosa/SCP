@@ -20,6 +20,9 @@ Geotab included, as SCP-5405 decided on 3 Dec.
 v3 · 2026-12-16 · Dialog matched to the Pickup Exceptions mock (pickup-exceptions-config v21): near full-screen modal, left
 title with header rule, toolbar, zebra list with navy bar on the open row, 50/50 split, panel head, grey accordion bands,
 boxed fields with labels above, footer rule. Opening an accordion section scrolls it to the top of the panel. Button reads "+ Add vendor" as in Pickup Exceptions.
+v3.1 · 2026-12-17 · Aligned with the vehicle edit mock and SCP-4897: Howen shows channels 1-4 (channels 1 and 2 selected).
+Cameras / Telematics switches here are a hard rule for every vehicle on the vendor. Geotab is telematics only; Geotab video is
+a later integration that will be added to this screen. One device per vehicle stays a limitation (Jared).
 -->
 <html lang="en">
 <head>
@@ -572,6 +575,8 @@ boxed fields with labels above, footer rule. Opening an accordion section scroll
         <li>Per-vehicle camera names: vehicle camera configuration (SCP-4897).</li>
         <li>Import camera names by file: vehicle import (separate story).</li>
         <li>Drivers and telematics data from Samsara and Motive.</li>
+        <li>Geotab video: a later integration that will be added to this screen.</li>
+        <li>A telematics device from one vendor plus cameras from another on the same vehicle: kept as a limitation for now (Jared).</li>
       </ul>
     </div>
     <div class="note-card wide">
@@ -629,9 +634,9 @@ const CAMERA_SLOTS = {
   samsara:[['dashcamRoadFacing','Road-facing','Front'],['dashcamDriverFacing','Driver-facing','Cab'],['analog1','Analog 1','Hopper'],['analog2','Analog 2','Right side'],['analog3','Analog 3',''],['analog4','Analog 4','']],
   motive:[['front_facing','Front-facing','Front'],['driver_facing','Driver-facing','Cab'],['side_left','Side left',''],['side_right','Side right',''],['rear','Rear','']],
   surfsight:[['road','Road-facing','Front'],['cabin','In-cab','Cab'],['aux1','Auxiliary 1',''],['aux2','Auxiliary 2',''],['aux3','Auxiliary 3',''],['aux4','Auxiliary 4','']],
-  howen:[1,2,3,4,5,6,7,8].map(n=>['ch'+n,'Channel '+n, n===1?'Front':(n===2?'Hopper':'')])
+  howen:[1,2,3,4].map(n=>['ch'+n,'Channel '+n, n===1?'Front':(n===2?'Hopper':'')])
 };
-const HOWEN_RECORDING = ['ch1','ch2','ch3','ch4'];
+const HOWEN_RECORDING = ['ch1','ch2'];
 // Mock fleet and the device each vehicle already has (saved). One device per vehicle across all vendors (SCP-5405, 3 Dec 2026).
 const FLEET = ['201','205','214','233','240','RO-12','RO-15','Unit 41','Unit 42','Unit 43','118','122'];
 const CAM_LINKS = {'RO-12':{v:'geotab',d:'G9-44817'},'201':{v:'samsara',d:'VG54-1A01'},'205':{v:'samsara',d:'VG54-1A05'},'240':{v:'samsara',d:'VG54-2B40'},'Unit 43':{v:'motive',d:'M-11801'},'RO-15':{v:'howen',d:'HW-5521'},'118':{v:'howen',d:'HW-5502'},'122':{v:'howen',d:'HW-5507'}};
@@ -788,10 +793,10 @@ function usesSection(r){
   const v=VENDORS[r.id]; const camsAllowed=v.uses.includes('cameras');
   const sw=(key,label,help,on,disabled)=>`<div class="switch-item"><span class="ds-switch ds-switch--md ${disabled?'ds-switch--disabled':''}"><button type="button" class="ds-switch__track" role="switch" id="camtel-use-${key}" aria-checked="${on}" ${disabled?'disabled':''} onclick="toggleUse('${r.id}','${key}')"></button><label for="camtel-use-${key}">${label}</label></span><span class="ds-form-field__helper">${help}</span></div>`;
   return `<div class="switch-list">
-    ${sw('cameras','Cameras', camsAllowed?'Video and image requests from this vendor\'s cameras.':'Geotab devices don\'t carry cameras in SmartCity.', r.cams, !camsAllowed)}
+    ${sw('cameras','Cameras', camsAllowed?'Video and image requests from this vendor\'s cameras.':'Geotab is telematics only in SmartCity today. Geotab video will be its own integration, added here.', r.cams, !camsAllowed)}
     ${sw('telematics','Telematics','Location and vehicle events from this vendor\'s devices.', r.tele, false)}
   </div>
-  <p class="muted sm" style="margin-top:var(--ds-space-3)">These are the account defaults. Each vehicle can still turn Cameras or Telematics off for its own device.</p>`;
+  <p class="muted sm" style="margin-top:var(--ds-space-3)">These apply to every vehicle with a ${VENDORS[r.id].name} device. With one off here, vehicles can't turn it on. With one on, each vehicle can still turn it off for its own device.</p>`;
 }
 function toggleUse(id,k){ const r=row(id); if(k==='cameras'){ r.cams=!r.cams; } else { r.tele=!r.tele; } markDirty(); renderList(); renderPanel(); }
 

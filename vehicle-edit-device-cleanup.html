@@ -23,12 +23,18 @@ v8 · 2026-12-07 · Paulo, 7 Dec: once a device is picked, two Switches (DS Swit
      hide. With both off, a warning Alert asks you to turn one on or clear the device. Geotab's Cameras switch is
      disabled while the Geotab camera question is open. New scenarios: cameras only, telematics only.
      Tokens checked against routeware-design-system@e81af01 (token files unchanged since 6614ba6).
+v9 · 2026-12-17 · Aligned with the Cameras & Telematics settings epic (SCP-5525, mock camera-telematics-settings v3.1),
+     Paulo 16-17 Dec: the vendor's Cameras / Telematics settings are a hard rule here (off there = off and locked here; on
+     there = starts on, can be turned off per vehicle). Camera inputs match the settings mock: Samsara Road-facing,
+     Driver-facing, Analog 1-4; Motive five positions; Howen channels 1-4. "Selected" replaces on/off for cameras (SCP-4897).
+     Geotab is telematics only; Geotab video is a later integration. Accounts that already use Surfsight see the existing
+     Surfsight camera ID read-only. One device per vehicle stays (Jared). New device takes the vendor's default names.
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Edit Vehicle — Device configuration cleanup · SCP Mock v8</title>
+<title>Edit Vehicle — Device configuration cleanup · SCP Mock v9</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/ds-tokens.css">
 <style>
@@ -220,9 +226,10 @@ v8 · 2026-12-07 · Paulo, 7 Dec: once a device is picked, two Switches (DS Swit
       <option value="samsara">Samsara device, telematics and cameras</option>
       <option value="samsara-cams">Samsara device, cameras only</option>
       <option value="samsara-tele">Samsara device, telematics only</option>
-      <option value="motive">Motive device with cameras</option>
+      <option value="motive">Motive device, account uses Motive for cameras only</option>
       <option value="geotab">Geotab device</option>
       <option value="howen">Howen device with cameras</option>
+      <option value="surfsight">Existing Surfsight vehicle (account already uses Surfsight)</option>
       <option value="new">New vehicle, nothing set</option>
     </select>
   </span>
@@ -309,9 +316,17 @@ v8 · 2026-12-07 · Paulo, 7 Dec: once a device is picked, two Switches (DS Swit
               <option value="motive">Motive</option>
               <option value="geotab">Geotab</option>
               <option value="howen">Howen</option>
+              <option value="surfsight">Surfsight (existing setup)</option>
             </select><span class="ds-control__indicator">▾</span>
           </div>
           <p class="ds-form-field__helper">Lists only the providers set up for this hauler.</p>
+        </div>
+
+        <!-- Surfsight: only for accounts that already use it; read-only (Paulo, 16 Dec) -->
+        <div class="ds-form-field hidden" id="surfsight-field">
+          <label class="ds-form-field__label" for="fleet-vehicle-surfsight-camera-id">Surfsight camera ID</label>
+          <div class="ds-control ds-control--disabled"><input id="fleet-vehicle-surfsight-camera-id" value="357924100118263" readonly></div>
+          <p class="ds-form-field__helper">Surfsight isn't offered to new accounts. This vehicle keeps its existing Surfsight camera. The provider shows only on accounts that already use Surfsight.</p>
         </div>
 
         <!-- Select isClearable, options loaded from the provider's API -->
@@ -396,7 +411,7 @@ v8 · 2026-12-07 · Paulo, 7 Dec: once a device is picked, two Switches (DS Swit
       <h3>Open questions</h3>
       <ol>
         <li><strong>Howen:</strong> priming didn't cover it. This mock lists Howen as a provider whose device carries cameras. Is that right, or does Howen need its own camera field alongside a telematics provider?</li>
-        <li><strong>Geotab:</strong> can a Geotab vehicle have cameras? Jared started on this ("unless it's Geotab…") and didn't finish. The mock shows the Cameras switch off and disabled for Geotab.</li>
+        <li><s>Geotab: can a Geotab vehicle have cameras?</s> Answered 17 Dec (Paulo): Geotab is telematics only. Geotab video will be a new integration, set up in Cameras &amp; Telematics.</li>
         <li><strong>Both switches off:</strong> the mock warns and still saves. Should Save be blocked instead?</li>
         <li><strong>Existing vehicles:</strong> do vehicles set up before this change start with both switches on?</li>
         <li><strong>Manager view (Paulo):</strong> the right column is admin-only today. Check the page as a manager and decide what a manager can set once this ships.</li>
@@ -408,13 +423,13 @@ v8 · 2026-12-07 · Paulo, 7 Dec: once a device is picked, two Switches (DS Swit
     <div class="note-card">
       <h3>Out of this page, same ticket</h3>
       <ul>
-        <li>Disable Surfsight Configuration and Vision Configuration for every hauler with a script, then hide both from app settings (Jared, 3 Dec).</li>
+        <li>Disable Surfsight Configuration and Vision Configuration for every hauler with a script, then hide both from app settings (Jared, 3 Dec). <strong>Updated 16 Dec:</strong> the old camera settings are replaced by Cameras &amp; Telematics (SCP-5525); accounts that already use Surfsight keep it, read-only here, pending the production check in SCP-5528. Vision Configuration: open, see the settings mock.</li>
       </ul>
       <h3 style="margin-top:var(--ds-space-3)">Later, not this iteration</h3>
       <ul>
         <li>Fleet-wide camera configuration: pick a provider and edit every vehicle's device in one grid (Jared's idea, 3 Dec).</li>
-        <li>More than one telematics or camera device per vehicle, after telematics is consolidated into Vision IoT.</li>
-        <li>Named camera slots per customer and default matching per vendor.</li>
+        <li>More than one telematics or camera device per vehicle, after telematics is consolidated into Vision IoT. Telematics from one vendor plus cameras from another stays a limitation for now (Jared; raised again at the R10 review, 10 Dec).</li>
+        <li><s>Named camera slots per customer and default matching per vendor.</s> Now in Cameras &amp; Telematics (SCP-5525): each vendor's default camera names; a new device takes them.</li>
       </ul>
     </div>
     <div class="note-card">
@@ -424,7 +439,7 @@ v8 · 2026-12-07 · Paulo, 7 Dec: once a device is picked, two Switches (DS Swit
         <li><code>fleet-vehicle-telematics-device</code>, <code>fleet-vehicle-telematics-device-search</code>, <code>fleet-vehicle-telematics-device-clear</code></li>
         <li><code>fleet-vehicle-telematics-enabled</code>, <code>fleet-vehicle-cameras-enabled</code>, <code>fleet-vehicle-device-unused-alert</code></li>
         <li><code>fleet-vehicle-configure-cameras-button</code></li>
-        <li><code>fleet-vehicle-wastevision-device-id</code></li>
+        <li><code>fleet-vehicle-wastevision-device-id</code>, <code>fleet-vehicle-surfsight-camera-id</code></li>
         <li><code>fleet-camera-dialog-close</code>, <code>fleet-camera-dialog-cancel</code>, <code>fleet-camera-dialog-save</code>, <code>fleet-camera-{n}-enabled</code>, <code>fleet-camera-{n}-name</code></li>
         <li><code>fleet-vehicle-save-button</code>, <code>fleet-vehicle-cancel-button</code>, <code>fleet-vehicle-back-link</code></li>
         <li>Unchanged left column: <code>fleet-vehicle-name</code>, <code>-type</code>, <code>-subtype</code>, <code>-active</code>, <code>-service-status</code>, <code>-facility</code>, <code>-uom</code>, <code>-empty-weight</code>, <code>-servicing-side</code>, <code>-confirmation-mode</code></li>
@@ -444,7 +459,7 @@ v8 · 2026-12-07 · Paulo, 7 Dec: once a device is picked, two Switches (DS Swit
     </div>
     <div class="ds-dialog__body">
       <table class="ch-table">
-        <thead><tr><th>On</th><th>Camera</th><th>Name shown to users</th></tr></thead>
+        <thead><tr><th>Selected</th><th>Camera</th><th>Name shown to users</th></tr></thead>
         <tbody id="camera-rows"></tbody>
       </table>
     </div>
@@ -465,11 +480,15 @@ const DEVICES = {
   howen:[{n:'Hero-ME41',id:'HW-8C4A2B1D3F'},{n:'Hero-ME41',id:'HW-8C4A2B9911',on:'ASL207'},{n:'Hero-ME31',id:'HW-77B0C1E2A4'}],
 };
 const CAMS = {
-  samsara:[{ch:'Road facing',a:'Road Facing',on:true},{ch:'Driver facing',a:'Driver Facing',on:true},{ch:'Aux 1',a:'Left Side',on:true},{ch:'Aux 2',a:'Right Side',on:true},{ch:'Aux 3',a:'Rear',on:true},{ch:'Aux 4',a:'Hopper',on:false}],
-  motive:[{ch:'Road facing',a:'Road Facing',on:true},{ch:'Driver facing',a:'Driver Facing',on:false}],
-  howen:[{ch:'CH1',a:'Front',on:true},{ch:'CH2',a:'Rear',on:true},{ch:'CH3',a:'Driver',on:true},{ch:'CH4',a:'Hopper',on:false}],
+  // Default names come from the vendor's Camera names in Cameras & Telematics (SCP-5525)
+  samsara:[{ch:'Road-facing',a:'Front',on:true},{ch:'Driver-facing',a:'Cab',on:true},{ch:'Analog 1',a:'Hopper',on:true},{ch:'Analog 2',a:'Right side',on:true},{ch:'Analog 3',a:'Analog 3',on:false},{ch:'Analog 4',a:'Analog 4',on:false}],
+  motive:[{ch:'Front-facing',a:'Front',on:true},{ch:'Driver-facing',a:'Cab',on:true},{ch:'Side left',a:'Side left',on:false},{ch:'Side right',a:'Side right',on:false},{ch:'Rear',a:'Rear',on:false}],
+  howen:[{ch:'Channel 1',a:'Front',on:true},{ch:'Channel 2',a:'Hopper',on:true},{ch:'Channel 3',a:'Channel 3',on:false},{ch:'Channel 4',a:'Channel 4',on:false}],
 };
 const HAS_CAMERAS = ['samsara','motive','howen'];
+// What the account's Cameras & Telematics settings allow per vendor (mock data). Off there = off and locked on every vehicle.
+const ACCOUNT = {samsara:{tele:true,cams:true}, motive:{tele:false,cams:true}, howen:{tele:true,cams:true}, geotab:{tele:true,cams:false}};
+const acct = p => ACCOUNT[p] || {tele:true,cams:true};
 const CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 6.2 5 8.5l4.5-5"/></svg>';
 const $ = id => document.getElementById(id);
 
@@ -492,13 +511,14 @@ function toggleTags(btn){
 }
 
 function onProviderChange(){
-  device = null; useTele = true; useCams = HAS_CAMERAS.includes(provider());
+  device = null; useTele = acct(provider()).tele; useCams = HAS_CAMERAS.includes(provider()) && acct(provider()).cams;
   cams = HAS_CAMERAS.includes(provider()) ? CAMS[provider()].map(c=>({...c})) : [];
   closeMenu(); render();
 }
 
 function render(){
-  const p = provider(), set = p !== 'none';
+  const p = provider(), set = p !== 'none' && p !== 'surfsight';
+  $('surfsight-field').classList.toggle('hidden', p !== 'surfsight');
   $('device-field').classList.toggle('hidden', !set);
   if(set){
     $('device-label').textContent = NAMES[p] + ' device';
@@ -506,29 +526,33 @@ function render(){
     $('fleet-vehicle-telematics-device-clear').classList.toggle('hidden', !device);
     $('device-helper').textContent = `Devices come from your ${NAMES[p]} account. If a device is missing, the ${NAMES[p]} API key SmartCity uses doesn't have access to it. Ask your ${NAMES[p]} administrator to widen the key's permissions.`;
   }
-  const camCapable = HAS_CAMERAS.includes(p);
+  const teleAllowed = acct(p).tele;
+  const camCapable = HAS_CAMERAS.includes(p) && acct(p).cams;
   const camsOn = camCapable && useCams;
+  if(!teleAllowed) useTele = false;
   // Usage switches appear once a device is picked
   $('usage-field').classList.toggle('hidden', !(set && device));
-  setSwitch('fleet-vehicle-telematics-enabled', useTele, false);
+  setSwitch('fleet-vehicle-telematics-enabled', useTele, !teleAllowed);
+  $('telematics-switch-root').classList.toggle('ds-switch--disabled', !teleAllowed);
+  $('telematics-helper').textContent = teleAllowed ? 'Location, speed and vehicle events from this device.' : `Telematics is off for ${NAMES[p]||''} in Application Settings > Cameras & Telematics.`;
   setSwitch('fleet-vehicle-cameras-enabled', camsOn, !camCapable);
   $('cameras-switch-root').classList.toggle('ds-switch--disabled', !camCapable);
   $('cameras-helper').textContent = camCapable
     ? 'Video and images from the cameras on this device.'
-    : `${NAMES[p] || ''} devices don't carry cameras in SmartCity.`;
+    : (!HAS_CAMERAS.includes(p) ? `${NAMES[p] || ''} is telematics only in SmartCity.` : `Cameras are off for ${NAMES[p]||''} in Application Settings > Cameras & Telematics.`);
   $('fleet-vehicle-device-unused-alert').classList.toggle('hidden', !(set && device && !useTele && !camsOn));
   const showCams = set && device && camsOn;
   $('cameras-field').classList.toggle('hidden', !showCams);
   $('camera-badges').innerHTML = cams.map(c => c.on
     ? `<span class="ds-badge ds-badge--md ds-badge--soft ds-badge--neutral">${c.a}</span>`
-    : `<span class="ds-badge ds-badge--md ds-badge--outline ds-badge--neutral">${c.a} · off</span>`).join('');
+    : `<span class="ds-badge ds-badge--md ds-badge--outline ds-badge--neutral">${c.a} · not selected</span>`).join('');
   $('no-cameras-note').textContent = '';
   $('no-cameras-note').classList.add('hidden');
 }
 function setSwitch(id, on, disabled){ const b = $(id); b.setAttribute('aria-checked', on); b.disabled = disabled; }
 function toggleUse(which){
-  if(which==='tele') useTele = !useTele;
-  else if(HAS_CAMERAS.includes(provider())) useCams = !useCams;
+  if(which==='tele'){ if(acct(provider()).tele) useTele = !useTele; }
+  else if(HAS_CAMERAS.includes(provider()) && acct(provider()).cams) useCams = !useCams;
   render();
 }
 
@@ -551,7 +575,7 @@ function renderMenu(){
       : `<div class="ds-select__option" role="option" aria-selected="${device&&device.id===d.id}" onclick="event.stopPropagation();pick('${d.id}')"><span>${d.n} · ${d.id}</span></div>`).join('')
     : `<div class="ds-select__empty">No devices match</div>`;
 }
-function pick(id){ device = DEVICES[provider()].find(d=>d.id===id); useTele = true; useCams = HAS_CAMERAS.includes(provider()); closeMenu(); render(); }
+function pick(id){ device = DEVICES[provider()].find(d=>d.id===id); useTele = acct(provider()).tele; useCams = HAS_CAMERAS.includes(provider()) && acct(provider()).cams; closeMenu(); render(); }
 function clearDevice(){ device = null; render(); }
 document.addEventListener('click', e => { if(!e.target.closest('.ds-select')) closeMenu(); });
 
@@ -578,7 +602,7 @@ function applyScenario(s){
   const sel = $('fleet-vehicle-telematics-provider');
   // [provider, device id, telematics on, cameras on]
   const map = {samsara:['samsara','GTK9-7DR-RRJ',true,true], 'samsara-cams':['samsara','GTK9-7DR-RRJ',false,true], 'samsara-tele':['samsara','GTK9-7DR-RRJ',true,false],
-    motive:['motive','MTV-30-5512',true,true], geotab:['geotab','G9-1121-88A',true,false], howen:['howen','HW-8C4A2B1D3F',true,true], new:['none',null,true,true]};
+    motive:['motive','MTV-30-5512',false,true], geotab:['geotab','G9-1121-88A',true,false], howen:['howen','HW-8C4A2B1D3F',true,true], surfsight:['surfsight',null,false,false], new:['none',null,true,true]};
   const [p, id, t, c] = map[s];
   sel.value = p; onProviderChange();
   if(id) device = DEVICES[p].find(d=>d.id===id);
